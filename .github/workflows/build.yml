@@ -1,0 +1,28 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and clean
+        run: |
+          make
+          for program in server worker client; do
+            test -f "$program" && test -x "$program" || exit 1
+          done
+          make clean
+          for program in server worker client; do
+            test ! -e "$program" || exit 1
+          done

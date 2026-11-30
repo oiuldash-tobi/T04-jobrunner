@@ -1,0 +1,12 @@
+/server
+/worker
+/client
+/jobs.log
+/out/
+*.o
+.env
+.env.*
+Term Project - Details *.pdf
+
+# Course-provided file. Keep the local copy out of public Git history.
+/src/journal.h
