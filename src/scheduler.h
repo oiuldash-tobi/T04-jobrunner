@@ -43,15 +43,21 @@ enum {
 
 typedef struct Worker Worker;
 
+/*
+ * Temporary adapter: the server's central job table must provide these fields.
+ * seq, not the string id, breaks final ties: "T12-10" sorts before "T12-9".
+ */
 typedef struct Job {
-    unsigned long id;
+    const char *id;
+    unsigned long seq;
     JobState state;
-    int priority;             /* Base priority, validated to 0..9 on submit. */
-    unsigned int timeout;     /* Zero represents no timeout for tie-breaking. */
-    time_t queued_at;         /* Set once on original submission. */
+    unsigned int priority;
+    unsigned int timeout_seconds;
+    time_t queued_at;
     Worker *worker;
 } Job;
 
+/* Temporary adapter: mirror these fields in the server's worker table. */
 struct Worker {
     bool connected;
     int active_jobs;
@@ -59,44 +65,47 @@ struct Worker {
 };
 
 typedef int (*SchedulerSendJob)(Worker *worker, Job *job);
+typedef void (*SchedulerLog)(const Job *job, size_t worker_index,
+                             unsigned int base_priority,
+                             long effective_priority,
+                             unsigned int timeout_seconds,
+                             long waited_seconds);
 
 /*
- * The server owns the central Job array and Worker list. It must hold the job
- * table lock for the entire scheduler_dispatch() call. The scheduler never
- * locks; all state changes go through set_state(), which must journal before
- * updating Job.state.
+ * The server owns the job table and holds its table lock for the entire call.
+ * The scheduler does not lock. set_state() journals before updating memory and
+ * does not lock; the send callback returns 0 on success or -1 on failure.
  *
- * Integration after Issues #1-#3 provide the server APIs:
+ * Example call, after the server APIs exist:
  *
- *     JOBTABLE_LOCK(srv);
+ *     lock_job_table(srv);
  *     scheduler_dispatch(srv->jobs, srv->job_count, srv->workers,
- *                        srv->worker_count, time(NULL), send_job_to_worker);
- *     JOBTABLE_UNLOCK(srv);
+ *                        srv->worker_count, time(NULL), send_job_to_worker,
+ *                        NULL);
+ *     unlock_job_table(srv);
  *
- * Call this wrapper after submitting a QUEUED job, registering a worker,
- * completing/cancelling a running job, finishing journal replay, and
- * requeuing jobs after worker disconnect. Do not call it while already holding
- * the lock; invoke scheduler_dispatch() directly in that case. Do not
- * re-enter dispatch from send_job_to_worker; guard the wrapper if an
- * event-loop send callback can trigger another dispatch.
+ * Make that call after submit, worker connect, job finish, cancellation of a
+ * running job, journal replay, and worker disconnect. On worker disconnect,
+ * this hook only dispatches; requeueing that worker's jobs belongs to the
+ * durability owner. Do not call dispatch recursively from the send callback.
  */
-
-/* Implemented by the job-table owner; returns 0 on success. */
 int set_state(Job *job, JobState new_state);
 
 /* Pure selection helpers; they do not lock, mutate, or perform I/O. */
-int sched_effective_priority(const Job *job, time_t now);
+long sched_effective_priority(const Job *job, time_t now);
 bool sched_job_better(const Job *a, const Job *b, time_t now);
 int pick_next_job(const Job *jobs, size_t njobs, time_t now);
 int pick_worker(const Worker *workers, size_t nworkers);
 
 /*
- * Dispatches using the caller-owned arrays and supplied worker-send callback.
- * The caller must hold the job-table lock. Returns the number sent, or -1 if
- * a required state transition fails. A send callback returns 0 on success.
+ * The caller holds the job-table lock. A NULL log callback prints the dispatch
+ * trace to stdout; pass a callback to customize or silence it.
+ * Returns the number sent, or -1 if a required state transition/send callback
+ * fails.
  */
 int scheduler_dispatch(Job *jobs, size_t njobs,
                        Worker *workers, size_t nworkers, time_t now,
-                       SchedulerSendJob send_job);
+                       SchedulerSendJob send_job,
+                       SchedulerLog log_dispatch);
 
 #endif

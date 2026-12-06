@@ -2,61 +2,60 @@
 
 #include <limits.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #if ACTIVE_POLICY == POLICY_PRIORITY
-static int timeout_precedes(unsigned int a, unsigned int b)
+static bool timeout_precedes(unsigned int a, unsigned int b)
 {
-    /* A zero timeout means no timeout, so compare it as the largest value. */
-    if (a == 0U) {
-        return 0;
-    }
-    if (b == 0U) {
-        return 1;
-    }
     return a < b;
 }
 #endif
 
-int sched_effective_priority(const Job *job, time_t now)
+static long seconds_waited(time_t queued_at, time_t now)
 {
-#if AGING_ENABLED
-    double elapsed;
-    double bonus_value;
-    int64_t bonus;
-    int64_t effective;
-#endif
+    long double elapsed = (long double)difftime(now, queued_at);
+
+    if (elapsed <= 0.0L) {
+        return 0L;
+    }
+    if (elapsed >= (long double)LONG_MAX) {
+        return LONG_MAX;
+    }
+    return (long)elapsed;
+}
+
+long sched_effective_priority(const Job *job, time_t now)
+{
+    long base_priority;
 
     if (job == NULL) {
-        return 0;
+        return 0L;
     }
 
+    base_priority = job->priority > 9U ? 9L : (long)job->priority;
 #if !AGING_ENABLED
     (void)now;
-    return job->priority;
+    return base_priority;
 #else
-    elapsed = difftime(now, job->queued_at);
-    if (elapsed <= 0.0) {
-        return job->priority;
-    }
+    {
+        long double elapsed = (long double)difftime(now, job->queued_at);
+        long double bonus;
 
-    bonus_value = elapsed / (double)AGING_INTERVAL;
-    if (bonus_value >= (double)INT_MAX - (double)job->priority) {
-        return INT_MAX;
-    }
-    bonus = (int64_t)bonus_value;
-    effective = (int64_t)job->priority + bonus;
+        if (elapsed <= 0.0L) {
+            return base_priority;
+        }
 
-    return (int)effective;
+        bonus = elapsed / (long double)AGING_INTERVAL;
+        if (bonus >= (long double)(LONG_MAX - base_priority)) {
+            return LONG_MAX;
+        }
+        return base_priority + (long)bonus;
+    }
 #endif
 }
 
 bool sched_job_better(const Job *a, const Job *b, time_t now)
 {
-#if ACTIVE_POLICY == POLICY_PRIORITY
-    int a_priority;
-    int b_priority;
-#endif
-
     if (a == NULL || b == NULL) {
         return false;
     }
@@ -66,20 +65,23 @@ bool sched_job_better(const Job *a, const Job *b, time_t now)
     if (a->queued_at != b->queued_at) {
         return a->queued_at < b->queued_at;
     }
-    return a->id < b->id;
+    return a->seq < b->seq;
 #else
-    a_priority = sched_effective_priority(a, now);
-    b_priority = sched_effective_priority(b, now);
-    if (a_priority != b_priority) {
-        return a_priority > b_priority;
+    {
+        long a_priority = sched_effective_priority(a, now);
+        long b_priority = sched_effective_priority(b, now);
+
+        if (a_priority != b_priority) {
+            return a_priority > b_priority;
+        }
     }
-    if (a->timeout != b->timeout) {
-        return timeout_precedes(a->timeout, b->timeout);
+    if (a->timeout_seconds != b->timeout_seconds) {
+        return timeout_precedes(a->timeout_seconds, b->timeout_seconds);
     }
     if (a->queued_at != b->queued_at) {
         return a->queued_at < b->queued_at;
     }
-    return a->id < b->id;
+    return a->seq < b->seq;
 #endif
 }
 
@@ -126,6 +128,7 @@ int pick_worker(const Worker *workers, size_t nworkers)
 
     for (i = 0U; i < limit; ++i) {
         int max_slots = workers[i].max_slots;
+
         if (!workers[i].connected) {
             continue;
         }
@@ -139,24 +142,30 @@ int pick_worker(const Worker *workers, size_t nworkers)
     return -1;
 }
 
-static int requeue_worker_jobs(Job *jobs, size_t njobs, Worker *worker)
+static void log_dispatch(const Job *job, size_t worker_index, time_t now,
+                         SchedulerLog callback)
 {
-    size_t i;
+    long effective_priority = sched_effective_priority(job, now);
+    long waited_seconds = seconds_waited(job->queued_at, now);
 
-    for (i = 0U; i < njobs; ++i) {
-        if (jobs[i].state == JOB_RUNNING && jobs[i].worker == worker) {
-            if (set_state(&jobs[i], JOB_QUEUED) != 0) {
-                return -1;
-            }
-            jobs[i].worker = NULL;
-        }
+    if (callback != NULL) {
+        callback(job, worker_index, job->priority, effective_priority,
+                 job->timeout_seconds, waited_seconds);
+        return;
     }
-    return 0;
+
+    (void)fprintf(stdout,
+                  "server: job %s sent to worker %lu "
+                  "(base=%u eff=%ld timeout=%u waited=%lds)\n",
+                  job->id != NULL ? job->id : "(null)",
+                  (unsigned long)worker_index, job->priority,
+                  effective_priority, job->timeout_seconds, waited_seconds);
 }
 
 int scheduler_dispatch(Job *jobs, size_t njobs,
                        Worker *workers, size_t nworkers, time_t now,
-                       SchedulerSendJob send_job)
+                       SchedulerSendJob send_job,
+                       SchedulerLog log_callback)
 {
     size_t iteration;
     size_t max_iterations;
@@ -190,14 +199,11 @@ int scheduler_dispatch(Job *jobs, size_t njobs,
         job = &jobs[(size_t)job_index];
         worker = &workers[(size_t)worker_index];
 
-        /* Recheck under the caller-held lock before committing the transition. */
+        /* Recheck while the caller still owns the job-table lock. */
         if (job->state != JOB_QUEUED) {
             continue;
         }
-        if (send_job == NULL) {
-            return -1;
-        }
-        if (set_state(job, JOB_RUNNING) != 0) {
+        if (send_job == NULL || set_state(job, JOB_RUNNING) != 0) {
             return -1;
         }
         job->worker = worker;
@@ -205,14 +211,16 @@ int scheduler_dispatch(Job *jobs, size_t njobs,
 
         if (send_job(worker, job) == 0) {
             ++dispatched;
+            log_dispatch(job, (size_t)worker_index, now, log_callback);
             continue;
         }
 
         worker->connected = false;
         worker->active_jobs = 0;
-        if (requeue_worker_jobs(jobs, njobs, worker) != 0) {
+        if (set_state(job, JOB_QUEUED) != 0) {
             return -1;
         }
+        job->worker = NULL;
     }
 
     return dispatched;

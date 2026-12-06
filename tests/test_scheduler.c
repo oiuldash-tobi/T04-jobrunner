@@ -1,13 +1,21 @@
 #include <assert.h>
+#include <limits.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "../src/scheduler.h"
 
 static int state_changes;
 static int sends;
 static int send_failures_remaining;
-static Worker *last_worker;
-static unsigned long sent_ids[16];
+static int log_calls;
+static unsigned long logged_seq;
+static size_t logged_worker;
+static unsigned int logged_base;
+static long logged_effective;
+static unsigned int logged_timeout;
+static long logged_waited;
+static unsigned long sent_seq[16];
 
 int set_state(Job *job, JobState new_state)
 {
@@ -21,26 +29,43 @@ static int mock_send_job(Worker *worker, Job *job)
 {
     assert(worker != NULL);
     assert(job != NULL);
-    last_worker = worker;
     if (send_failures_remaining > 0) {
         --send_failures_remaining;
         return -1;
     }
-    if (sends < (int)(sizeof(sent_ids) / sizeof(sent_ids[0]))) {
-        sent_ids[sends] = job->id;
+    if (sends < (int)(sizeof(sent_seq) / sizeof(sent_seq[0]))) {
+        sent_seq[sends] = job->seq;
     }
     ++sends;
     return 0;
 }
 
-static Job make_job(unsigned long id, JobState state, int priority,
-                    unsigned int timeout, time_t queued_at)
+static void mock_log_dispatch(const Job *job, size_t worker_index,
+                              unsigned int base_priority,
+                              long effective_priority,
+                              unsigned int timeout_seconds,
+                              long waited_seconds)
+{
+    assert(job != NULL);
+    ++log_calls;
+    logged_seq = job->seq;
+    logged_worker = worker_index;
+    logged_base = base_priority;
+    logged_effective = effective_priority;
+    logged_timeout = timeout_seconds;
+    logged_waited = waited_seconds;
+}
+
+static Job make_job(const char *id, unsigned long seq, JobState state,
+                    unsigned int priority, unsigned int timeout_seconds,
+                    time_t queued_at)
 {
     Job job;
     job.id = id;
+    job.seq = seq;
     job.state = state;
     job.priority = priority;
-    job.timeout = timeout;
+    job.timeout_seconds = timeout_seconds;
     job.queued_at = queued_at;
     job.worker = NULL;
     return job;
@@ -51,59 +76,79 @@ static void reset_mocks(void)
     state_changes = 0;
     sends = 0;
     send_failures_remaining = 0;
-    last_worker = NULL;
+    log_calls = 0;
+    logged_seq = 0UL;
+    logged_worker = 0U;
+    logged_base = 0U;
+    logged_effective = 0L;
+    logged_timeout = 0U;
+    logged_waited = 0L;
+}
+
+static int dispatch(Job *jobs, size_t njobs, Worker *workers,
+                    size_t nworkers, time_t now)
+{
+    return scheduler_dispatch(jobs, njobs, workers, nworkers, now,
+                              mock_send_job, mock_log_dispatch);
 }
 
 static void test_effective_priority(void)
 {
-    Job job = make_job(1UL, JOB_QUEUED, 2, 10U, 100);
+    Job job = make_job("T12-1", 1UL, JOB_QUEUED, 2U, 10U, 100);
 #if AGING_ENABLED
-    assert(sched_effective_priority(&job, 100) == 2);
-    assert(sched_effective_priority(&job, 102) == 2);
-    assert(sched_effective_priority(&job, 103) == 3);
-    assert(sched_effective_priority(&job, 105) == 3);
-    assert(sched_effective_priority(&job, 106) == 4);
-    assert(sched_effective_priority(&job, 130) == 12);
-    assert(sched_effective_priority(&job, 99) == 2);
+    assert(sched_effective_priority(&job, 100) == 2L);
+    assert(sched_effective_priority(&job, 102) == 2L);
+    assert(sched_effective_priority(&job, 103) == 3L);
+    assert(sched_effective_priority(&job, 105) == 3L);
+    assert(sched_effective_priority(&job, 106) == 4L);
+    assert(sched_effective_priority(&job, 130) == 12L);
+    assert(sched_effective_priority(&job, 99) == 2L);
 #else
-    assert(sched_effective_priority(&job, 100) == 2);
-    assert(sched_effective_priority(&job, 130) == 2);
+    assert(sched_effective_priority(&job, 100) == 2L);
+    assert(sched_effective_priority(&job, 130) == 2L);
 #endif
-    assert(sched_effective_priority(NULL, 100) == 0);
+
+    job.priority = UINT_MAX;
+    assert(sched_effective_priority(&job, 100) == 9L);
+#if AGING_ENABLED
+    assert(sched_effective_priority(&job, 103) == 10L);
+#endif
+    assert(sched_effective_priority(NULL, 100) == 0L);
 }
 
 static void test_priority_and_tie_breakers(void)
 {
     Job jobs[] = {
-        make_job(1UL, JOB_QUEUED, 2, 10U, 100),
-        make_job(2UL, JOB_QUEUED, 8, 20U, 100)
+        make_job("T12-1", 1UL, JOB_QUEUED, 2U, 10U, 100),
+        make_job("T12-2", 2UL, JOB_QUEUED, 8U, 20U, 100)
     };
 
 #if ACTIVE_POLICY == POLICY_PRIORITY
     assert(pick_next_job(jobs, 2U, 100) == 1);
-    jobs[0].priority = 5;
-    jobs[1].priority = 5;
-    jobs[0].timeout = 5U;
-    jobs[1].timeout = 9U;
+    jobs[0].priority = 5U;
+    jobs[1].priority = 5U;
+    jobs[0].timeout_seconds = 5U;
+    jobs[1].timeout_seconds = 9U;
     assert(pick_next_job(jobs, 2U, 100) == 0);
 
-    jobs[0].timeout = 9U;
-    jobs[1].timeout = 9U;
+    jobs[0].timeout_seconds = 9U;
+    jobs[1].timeout_seconds = 9U;
     jobs[0].queued_at = 99;
     jobs[1].queued_at = 100;
     assert(pick_next_job(jobs, 2U, 100) == 0);
 
     jobs[0].queued_at = 100;
     jobs[1].queued_at = 100;
-    jobs[0].id = 20UL;
-    jobs[1].id = 10UL;
+    jobs[0].seq = 20UL;
+    jobs[1].seq = 10UL;
     assert(pick_next_job(jobs, 2U, 100) == 1);
 
-    jobs[0].id = 1UL;
-    jobs[1].id = 2UL;
-    jobs[0].timeout = 0U;
-    jobs[1].timeout = 100U;
-    assert(pick_next_job(jobs, 2U, 100) == 1);
+    jobs[0].id = "T12-9";
+    jobs[0].seq = 9UL;
+    jobs[1].id = "T12-10";
+    jobs[1].seq = 10UL;
+    assert(strcmp(jobs[1].id, jobs[0].id) < 0);
+    assert(pick_next_job(jobs, 2U, 100) == 0);
 #else
     assert(pick_next_job(jobs, 2U, 100) == 0);
 #endif
@@ -112,13 +157,13 @@ static void test_priority_and_tie_breakers(void)
 static void test_aging_overtake(void)
 {
     Job jobs[] = {
-        make_job(1UL, JOB_QUEUED, 0, 20U, 0),
-        make_job(2UL, JOB_QUEUED, 5, 20U, 18)
+        make_job("T12-1", 1UL, JOB_QUEUED, 0U, 20U, 0),
+        make_job("T12-2", 2UL, JOB_QUEUED, 5U, 20U, 18)
     };
 
 #if AGING_ENABLED
-    assert(sched_effective_priority(&jobs[0], 18) == 6);
-    assert(sched_effective_priority(&jobs[1], 18) == 5);
+    assert(sched_effective_priority(&jobs[0], 18) == 6L);
+    assert(sched_effective_priority(&jobs[1], 18) == 5L);
 #endif
 #if ACTIVE_POLICY == POLICY_PRIORITY && AGING_ENABLED
     assert(pick_next_job(jobs, 2U, 18) == 0);
@@ -130,10 +175,10 @@ static void test_aging_overtake(void)
 
 #if ACTIVE_POLICY == POLICY_PRIORITY && AGING_ENABLED
     jobs[1].queued_at = 15;
-    assert(sched_effective_priority(&jobs[0], 15) == 5);
-    assert(sched_effective_priority(&jobs[1], 15) == 5);
-    jobs[0].timeout = 9U;
-    jobs[1].timeout = 1U;
+    assert(sched_effective_priority(&jobs[0], 15) == 5L);
+    assert(sched_effective_priority(&jobs[1], 15) == 5L);
+    jobs[0].timeout_seconds = 9U;
+    jobs[1].timeout_seconds = 1U;
     assert(pick_next_job(jobs, 2U, 15) == 1);
 #endif
 }
@@ -144,21 +189,20 @@ static void test_skipped_states_and_empty_inputs(void)
         {true, 0, 0}
     };
     Job jobs[] = {
-        make_job(1UL, JOB_CANCELLED, 9, 1U, 0),
-        make_job(2UL, JOB_RUNNING, 9, 1U, 1),
-        make_job(3UL, JOB_DONE, 9, 1U, 2)
+        make_job("T12-1", 1UL, JOB_CANCELLED, 9U, 1U, 0),
+        make_job("T12-2", 2UL, JOB_RUNNING, 9U, 1U, 1),
+        make_job("T12-3", 3UL, JOB_DONE, 9U, 1U, 2)
     };
+    Worker no_workers[1];
 
     assert(pick_next_job(jobs, 3U, 10) == -1);
     assert(pick_next_job(NULL, 3U, 10) == -1);
     assert(pick_next_job(jobs, 0U, 10) == -1);
     assert(pick_worker(NULL, 1U) == -1);
     assert(pick_worker(default_slot, 1U) == 0);
-    {
-        Worker no_workers[1];
-        assert(pick_worker(no_workers, 0U) == -1);
-    }
-    assert(scheduler_dispatch(NULL, 0U, NULL, 0U, 10, mock_send_job) == 0);
+    assert(pick_worker(no_workers, 0U) == -1);
+    assert(scheduler_dispatch(NULL, 0U, NULL, 0U, 10,
+                              mock_send_job, mock_log_dispatch) == 0);
 }
 
 static void test_worker_selection_and_dispatch(void)
@@ -170,16 +214,16 @@ static void test_worker_selection_and_dispatch(void)
         {true, 1, 2}
     };
     Job jobs[] = {
-        make_job(1UL, JOB_QUEUED, 1, 10U, 0),
-        make_job(2UL, JOB_QUEUED, 1, 10U, 1),
-        make_job(3UL, JOB_QUEUED, 1, 10U, 2)
+        make_job("T12-1", 1UL, JOB_QUEUED, 1U, 10U, 0),
+        make_job("T12-2", 2UL, JOB_QUEUED, 1U, 10U, 1),
+        make_job("T12-3", 3UL, JOB_QUEUED, 1U, 10U, 2)
     };
 
     assert(pick_worker(workers, 4U) == 2);
     assert(pick_worker(NULL, 0U) == -1);
 
     reset_mocks();
-    assert(scheduler_dispatch(jobs, 3U, workers, 4U, 10, mock_send_job) == 3);
+    assert(dispatch(jobs, 3U, workers, 4U, 10) == 3);
     assert(sends == 3);
     assert(workers[2].active_jobs == 2);
     assert(workers[3].active_jobs == 2);
@@ -187,6 +231,11 @@ static void test_worker_selection_and_dispatch(void)
     assert(jobs[1].worker == &workers[2]);
     assert(jobs[2].worker == &workers[3]);
     assert(state_changes == 3);
+    assert(log_calls == 3);
+    assert(logged_worker == 3U);
+    assert(logged_base == 1U);
+    assert(logged_timeout == 10U);
+    assert(logged_waited == 8L);
 
     workers[1].active_jobs = 2;
     workers[2].active_jobs = 2;
@@ -195,24 +244,25 @@ static void test_worker_selection_and_dispatch(void)
     jobs[0].worker = NULL;
     reset_mocks();
     assert(pick_worker(workers, 4U) == -1);
-    assert(scheduler_dispatch(jobs, 1U, workers, 4U, 10, mock_send_job) == 0);
+    assert(dispatch(jobs, 1U, workers, 4U, 10) == 0);
     assert(jobs[0].state == JOB_QUEUED);
     assert(sends == 0);
     assert(state_changes == 0);
+    assert(log_calls == 0);
 }
 
-static void test_fifo_oldest_and_id_order(void)
+static void test_fifo_oldest_and_sequence_tie(void)
 {
     Job jobs[] = {
-        make_job(9UL, JOB_QUEUED, 0, 1U, 10),
-        make_job(3UL, JOB_QUEUED, 9, 99U, 12),
-        make_job(4UL, JOB_QUEUED, 5, 1U, 11)
+        make_job("T12-9", 9UL, JOB_QUEUED, 0U, 1U, 10),
+        make_job("T12-10", 10UL, JOB_QUEUED, 9U, 99U, 12),
+        make_job("T12-11", 11UL, JOB_QUEUED, 5U, 1U, 11)
     };
 
 #if ACTIVE_POLICY == POLICY_FIFO
     assert(pick_next_job(jobs, 3U, 20) == 0);
     jobs[2].queued_at = 10;
-    assert(pick_next_job(jobs, 3U, 20) == 2);
+    assert(pick_next_job(jobs, 3U, 20) == 0);
 #else
     (void)jobs;
 #endif
@@ -220,16 +270,16 @@ static void test_fifo_oldest_and_id_order(void)
 
 static void test_requeue_preserves_aging(void)
 {
-    Job job = make_job(7UL, JOB_QUEUED, 0, 30U, 0);
+    Job job = make_job("T12-7", 7UL, JOB_QUEUED, 0U, 30U, 0);
     time_t original_queued_at = job.queued_at;
 
     assert(set_state(&job, JOB_RUNNING) == 0);
     assert(set_state(&job, JOB_QUEUED) == 0);
     assert(job.queued_at == original_queued_at);
 #if AGING_ENABLED
-    assert(sched_effective_priority(&job, 18) == 6);
+    assert(sched_effective_priority(&job, 18) == 6L);
 #else
-    assert(sched_effective_priority(&job, 18) == 0);
+    assert(sched_effective_priority(&job, 18) == 0L);
 #endif
 }
 
@@ -240,13 +290,13 @@ static void test_send_failure_disconnects_and_requeues(void)
         {true, 0, 1}
     };
     Job jobs[] = {
-        make_job(1UL, JOB_QUEUED, 4, 10U, 10)
+        make_job("T12-1", 1UL, JOB_QUEUED, 4U, 10U, 10)
     };
     time_t queued_at = jobs[0].queued_at;
 
     reset_mocks();
     send_failures_remaining = 1;
-    assert(scheduler_dispatch(jobs, 1U, workers, 2U, 10, mock_send_job) == 1);
+    assert(dispatch(jobs, 1U, workers, 2U, 10) == 1);
     assert(!workers[0].connected);
     assert(workers[0].active_jobs == 0);
     assert(workers[1].active_jobs == 1);
@@ -255,6 +305,8 @@ static void test_send_failure_disconnects_and_requeues(void)
     assert(jobs[0].queued_at == queued_at);
     assert(state_changes == 3);
     assert(sends == 1);
+    assert(log_calls == 1);
+    assert(logged_worker == 1U);
 }
 
 int main(void)
@@ -264,7 +316,7 @@ int main(void)
     test_aging_overtake();
     test_skipped_states_and_empty_inputs();
     test_worker_selection_and_dispatch();
-    test_fifo_oldest_and_id_order();
+    test_fifo_oldest_and_sequence_tie();
     test_requeue_preserves_aging();
     test_send_failure_disconnects_and_requeues();
     puts("scheduler tests passed");
