@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" font-family="Helvetica, Arial, sans-serif" font-size="12">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+
+  <!-- Machine A -->
+  <rect x="10" y="10" width="440" height="310" rx="8" fill="#f4f6fa" stroke="#4a5a78"/>
+  <text x="22" y="30" font-weight="bold" fill="#1d2a44">Machine A (laptop or VM 1), e.g. 192.168.1.23</text>
+
+  <rect x="25" y="60" width="110" height="70" rx="6" fill="#fff" stroke="#333"/>
+  <text x="80" y="85" text-anchor="middle" font-weight="bold">./client</text>
+  <text x="80" y="103" text-anchor="middle">one request,</text>
+  <text x="80" y="118" text-anchor="middle">one answer, exit</text>
+
+  <rect x="185" y="45" width="250" height="260" rx="6" fill="#fff" stroke="#333"/>
+  <text x="310" y="65" text-anchor="middle" font-weight="bold">./server 5000 (one process)</text>
+  <rect x="200" y="78" width="105" height="34" rx="4" fill="#e9eef7" stroke="#6b7a99"/>
+  <text x="252" y="99" text-anchor="middle">client threads</text>
+  <rect x="315" y="78" width="105" height="34" rx="4" fill="#e9eef7" stroke="#6b7a99"/>
+  <text x="367" y="99" text-anchor="middle">worker threads</text>
+  <rect x="200" y="122" width="220" height="62" rx="4" fill="#fff5e0" stroke="#b88a2a"/>
+  <text x="310" y="145" text-anchor="middle" font-weight="bold">job table + mutex</text>
+  <text x="310" y="163" text-anchor="middle">set_state(): journal, then change</text>
+  <text x="310" y="176" text-anchor="middle">scheduler: priority with aging</text>
+  <rect x="200" y="195" width="105" height="40" rx="4" fill="#fff" stroke="#333" stroke-dasharray="4 2"/>
+  <text x="252" y="212" text-anchor="middle">jobs.log</text>
+  <text x="252" y="227" text-anchor="middle">(journal.h, fsync)</text>
+  <rect x="315" y="195" width="105" height="40" rx="4" fill="#fff" stroke="#333" stroke-dasharray="4 2"/>
+  <text x="367" y="212" text-anchor="middle">out/&lt;id&gt;</text>
+  <text x="367" y="227" text-anchor="middle">job output files</text>
+  <text x="310" y="262" text-anchor="middle" fill="#555">files in the directory the</text>
+  <text x="310" y="277" text-anchor="middle" fill="#555">server was started from</text>
+  <line x1="252" y1="112" x2="252" y2="125" stroke="#333" marker-end="url(#a)"/>
+  <line x1="367" y1="112" x2="367" y2="125" stroke="#333" marker-end="url(#a)"/>
+  <line x1="252" y1="181" x2="252" y2="195" stroke="#333" marker-end="url(#a)"/>
+  <line x1="367" y1="181" x2="367" y2="195" stroke="#333" marker-end="url(#a)"/>
+
+  <line x1="135" y1="95" x2="200" y2="95" stroke="#333" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="30" y="155" fill="#333">TCP :5000, a new</text>
+  <text x="30" y="170" fill="#333">connection for each</text>
+  <text x="30" y="185" fill="#333">request (the client</text>
+  <text x="30" y="200" fill="#333">may run on any machine)</text>
+
+  <!-- Machine B -->
+  <rect x="510" y="10" width="240" height="310" rx="8" fill="#f2f8f2" stroke="#4a7a4a"/>
+  <text x="522" y="30" font-weight="bold" fill="#1f3d1f">Machine B (laptop or VM 2)</text>
+  <rect x="530" y="60" width="200" height="160" rx="6" fill="#fff" stroke="#333"/>
+  <text x="630" y="80" text-anchor="middle" font-weight="bold">./worker &lt;A-ip&gt; 5000 K</text>
+  <text x="630" y="100" text-anchor="middle">up to K jobs at once</text>
+  <rect x="545" y="112" width="170" height="50" rx="4" fill="#e9f3e9" stroke="#6b996b"/>
+  <text x="630" y="132" text-anchor="middle">fork → exec /bin/sh -c cmd</text>
+  <text x="630" y="150" text-anchor="middle">own process group</text>
+  <text x="630" y="185" text-anchor="middle">stdout/stderr → pipe</text>
+  <text x="630" y="202" text-anchor="middle">timer kills the group</text>
+
+  <line x1="420" y1="95" x2="530" y2="95" stroke="#333" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="530" y="250" fill="#333">TCP to A:5000, one long-lived</text>
+  <text x="530" y="265" fill="#333">connection opened by the worker:</text>
+  <text x="530" y="280" fill="#333">WORKER K, ASSIGN, KILL, REPORT</text>
+</svg>

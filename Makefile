@@ -28,7 +28,7 @@ endif
 
 PROGRAMS = server worker client
 
-.PHONY: all clean zip
+.PHONY: all clean zip report
 
 all: $(PROGRAMS)
 
@@ -48,3 +48,7 @@ clean:
 zip:
 	git archive --format=zip --prefix=T04-jobrunner/ -o T04-jobrunner.zip HEAD
 	@echo "wrote T04-jobrunner.zip from commit $$(git rev-parse --short HEAD)"
+
+# report.pdf from docs/report/report.md (needs pandoc and Chrome; not part of `all`).
+report:
+	docs/report/build.sh
