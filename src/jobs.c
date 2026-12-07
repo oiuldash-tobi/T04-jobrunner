@@ -1,4 +1,3 @@
-
 #define _POSIX_C_SOURCE 200809L
 
 #include "jobs.h"
@@ -330,9 +329,13 @@ static int save_output(const char *id, const void *output, size_t size,
         }
         written += (size_t)n;
     }
-    if (fsync(fd) == -1 || close(fd) == -1) {
-        unlink(temp_path);
-        return -1;
+    {
+        int sync_failed = fsync(fd) == -1;
+        int close_failed = close(fd) == -1;
+        if (sync_failed || close_failed) {
+            unlink(temp_path);
+            return -1;
+        }
     }
     if (rename(temp_path, path) == -1) {
         unlink(temp_path);
@@ -593,9 +596,6 @@ int jobs_worker_disconnected(JobTable *table, Worker *worker)
     if (table == NULL || worker == NULL)
         return -1;
 
-    worker->connected = 0;
-    worker->active_jobs = 0;
-
     for (i = 0; i < table->count; i++) {
         Job *job = &table->jobs[i];
         if (job->state == JOB_RUNNING && job->worker == worker) {
@@ -604,6 +604,8 @@ int jobs_worker_disconnected(JobTable *table, Worker *worker)
             job->worker = NULL;
         }
     }
+    worker->connected = false;
+    worker->active_jobs = 0;
     return 0;
 }
 
@@ -658,9 +660,15 @@ int jobs_format_status(const JobTable *table, const char *id,
     const JobData *data;
     int n;
 
-    if (job == NULL)
-        return snprintf(buffer, buffer_size, "%s UNKNOWN", id ? id : "");
+    if (buffer == NULL || buffer_size == 0)
+        return -1;
+    if (job == NULL) {
+        n = snprintf(buffer, buffer_size, "%s UNKNOWN", id ? id : "");
+        return n < 0 || (size_t)n >= buffer_size ? -1 : 0;
+    }
     data = jobs_data_const(table, job);
+    if (data == NULL)
+        return -1;
     switch (job->state) {
     case JOB_QUEUED:
     case JOB_RUNNING:
@@ -683,3 +691,4 @@ int jobs_format_status(const JobTable *table, const char *id,
         return -1;
     }
     return n < 0 || (size_t)n >= buffer_size ? -1 : 0;
+}
