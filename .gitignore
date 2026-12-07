@@ -8,5 +8,6 @@
 .env.*
 Term Project - Details *.pdf
 
-# Course-provided file. Keep the local copy out of public Git history.
-/src/journal.h
+# Build and report by-products
+/T04-jobrunner.zip
+/docs/report/*.html
