@@ -1,9 +1,9 @@
 # Scheduler integration contract
 
 This note describes the boundary between the scheduler and the server, job
-table, worker, and journal owners. The current server is still a stub. Keep
-server, shared-type, and journal changes with their owners; this document does
-not require edits to those files.
+table, worker, and journal owners. The current server is still a stub. Shared
+job and worker types are defined by `jobs.h`; this document does not require
+changes to server or journal files.
 
 ## Fields the server tables must provide
 
@@ -13,15 +13,12 @@ must provide:
 - `id`: string ID, for example `"T12-7"`.
 - `seq`: unique numeric submission sequence. Use it only as the final
   tie-breaker. Do not compare ID strings: `"T12-10"` sorts before `"T12-9"`.
-- `state`: the shared `enum job_state` from `jobrunner.h`.
+- `state`: `JobState`, the shared `enum job_state` alias from `jobs.h`.
 - `priority`: `unsigned int`, validated to 0 through 9 when accepted.
 - `timeout_seconds`: `unsigned int`; valid submitted timeouts are at least 1.
 - `queued_at`: `time_t`, set at original submission and never reset by
   requeueing or recovery.
 - `worker`: the assigned worker while running, or `NULL` when unassigned.
-
-The temporary `Job` adapter in `scheduler.h` mirrors these fields. Replace or
-align the adapter when the job-table owner publishes the real structure.
 
 Each worker-table entry must provide:
 
@@ -30,13 +27,13 @@ Each worker-table entry must provide:
 - `max_slots`: its reported capacity `K`, defaulting to 1. Treat values less
   than or equal to zero as 1.
 
-The temporary `Worker` adapter in `scheduler.h` mirrors these fields. Workers
-are considered in array order; the scheduler selects the first connected
-worker with `active_jobs < max_slots`.
+`Job` and `Worker` are shared definitions from `jobs.h`, included by
+`scheduler.h`. Workers are considered in array order; the scheduler selects
+the first connected worker with `active_jobs < max_slots`.
 
 ## Callback contracts
 
-The job-table owner supplies this state-transition function:
+`jobs.h` declares this state-transition function:
 
 ```c
 int set_state(Job *job, JobState new_state);
@@ -44,9 +41,9 @@ int set_state(Job *job, JobState new_state);
 
 It must append the journal record before updating in-memory state, return 0 on
 success, and must not lock the job table. The scheduler calls it for
-`QUEUED` to `RUNNING` and for returning a failed-send job to `QUEUED`.
-Cancellation, completion, and worker-disconnect transitions remain the
-responsibility of the server and durability owners.
+`QUEUED` to `RUNNING` and when requeueing jobs after a failed send.
+Cancellation, completion, and real worker-disconnect transitions are handled
+by the jobs and server APIs.
 
 The server supplies this send callback:
 
@@ -54,10 +51,14 @@ The server supplies this send callback:
 int send_job_to_worker(Worker *worker, Job *job);
 ```
 
-Return 0 if the job was sent, or -1 if sending failed. On send failure the
-scheduler marks that worker disconnected, clears its active count, and returns
-the failed job to `QUEUED` through `set_state()` without changing `queued_at`.
-The durability owner handles any other jobs assigned to a disconnected worker.
+Return 0 if the job was sent, or -1 if sending failed. A failed send means the
+worker is gone: the scheduler marks it disconnected, clears its active count,
+and attempts to requeue every `RUNNING` job assigned to it through
+`set_state()`. Successful requeues clear each job's worker pointer and
+preserve `queued_at`; a failed state transition leaves that job unchanged and
+does not stop the scan. Already requeued jobs are left alone, so this is
+idempotent if the send callback has already called
+`jobs_worker_disconnected()`. Dispatch continues to other connected workers.
 
 The scheduler also accepts an optional dispatch-log callback:
 
@@ -131,41 +132,56 @@ worker->connected = true;
 server_dispatch(srv);
 ```
 
-After a job finishes:
+When processing a worker report, save the job's worker pointer before calling
+`jobs_complete()`, because an accepted report clears that pointer. Release a
+slot only for an accepted report (`JOBS_REPORT_SAVED` or
+`JOBS_REPORT_LATE_SAVED_AFTER_CANCEL`) and only if `worker->active_jobs > 0`.
+Do not decrement for duplicate, unknown, or failed reports. For example:
 
 ```c
-worker->active_jobs--;
-set_state(job, result_state);
+Worker *worker = job->worker;
+enum jobs_report_result result = jobs_complete(
+    &srv->job_table, job_id, report, output, output_size);
+
+if ((result == JOBS_REPORT_SAVED ||
+     result == JOBS_REPORT_LATE_SAVED_AFTER_CANCEL) &&
+    worker != NULL && worker->active_jobs > 0) {
+    --worker->active_jobs;
+}
 server_dispatch(srv);
 ```
 
-After cancelling a running job:
-
-```c
-worker->active_jobs--;
-set_state(job, JOB_CANCELLED);
-server_dispatch(srv);
-```
-
-A queued-job cancellation still uses `set_state()`, but does not release a
+After cancelling a running job, do not release its slot merely because
+`jobs_cancel()` accepted the cancellation. A later accepted worker report
+releases it under the rule above. A queued-job cancellation does not use a
 worker slot.
 
-After the journal replay is complete and the worker list is initialized:
+```c
+jobs_cancel(&srv->job_table, job_id, NULL);
+server_dispatch(srv);
+```
+
+Initialize the table with a non-NULL journal path relative to the working
+directory (pass `JOBS_JOURNAL_FILE` to use the default filename). After replay
+is complete and the worker list is initialized:
 
 ```c
+jobs_init(&srv->job_table, JOBS_JOURNAL_FILE);
 server_dispatch(srv); /* no connected workers is a harmless no-op */
 ```
 
 After worker disconnect handling:
 
 ```c
-/* The durability owner handles this worker's jobs and slot accounting. */
+jobs_worker_disconnected(&srv->job_table, worker);
 server_dispatch(srv); /* this hook only dispatches */
 ```
 
-The disconnect hook itself only dispatches. Requeueing the disconnected
-worker's jobs, preserving their original `queued_at`, and maintaining durable
-state belong to the job-table/durability owner.
+For a real disconnect, the server calls `jobs_worker_disconnected()` and then
+dispatches. That function marks the worker disconnected, requeues its running
+jobs through `set_state()`, preserves their original `queued_at`, and clears
+its active slot count. The scheduler's failed-send handling provides the same
+recovery for a send callback that has not already handled the disconnect.
 
 ## Journal and recovery
 
@@ -185,6 +201,10 @@ After replay has finished, turn each last-seen `RUNNING` job back into
 `QUEUED` in memory while preserving its original `queued_at`. Do this before
 calling `journal_open()` for normal appends. A job last seen `QUEUED` remains
 queued; terminal jobs remain terminal.
+
+The course-provided `journal_next()` returns 1 for a line and 0 both at
+end-of-file and on read error. This interface limitation means callers cannot
+distinguish a clean end from a journal read failure.
 
 ## Makefile example
 
