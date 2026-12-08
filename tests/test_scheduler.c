@@ -323,10 +323,10 @@ static void test_send_failure_disconnects_and_requeues(void)
     assert(workers[1].connected);
     assert(jobs[0].queued_at == queued_at_a);
     assert(jobs[1].queued_at == queued_at_b);
-    assert((jobs[0].state == JOB_RUNNING && jobs[0].worker == &workers[1] &&
-            jobs[1].state == JOB_QUEUED && jobs[1].worker == NULL) ||
-           (jobs[1].state == JOB_RUNNING && jobs[1].worker == &workers[1] &&
-            jobs[0].state == JOB_QUEUED && jobs[0].worker == NULL));
+    assert(jobs[0].state == JOB_RUNNING);
+    assert(jobs[0].worker == &workers[1]);
+    assert(jobs[1].state == JOB_QUEUED);
+    assert(jobs[1].worker == NULL);
     assert(state_changes == 4);
     assert(sends == 1);
     assert(send_attempts == 2U);
@@ -334,6 +334,31 @@ static void test_send_failure_disconnects_and_requeues(void)
     assert(attempted_workers[1] == &workers[1]);
     assert(log_calls == 1);
     assert(logged_worker == 1U);
+}
+
+static void test_send_failure_with_no_other_worker(void)
+{
+    Worker workers[] = {
+        {true, 0, 1}
+    };
+    Job jobs[] = {
+        make_job("T12-1", 1UL, JOB_QUEUED, 4U, 10U, 10)
+    };
+    time_t queued_at = jobs[0].queued_at;
+
+    reset_mocks();
+    send_failures_remaining = 1;
+    assert(dispatch(jobs, 1U, workers, 1U, 20) == 0);
+    assert(!workers[0].connected);
+    assert(workers[0].active_jobs == 0);
+    assert(jobs[0].state == JOB_QUEUED);
+    assert(jobs[0].worker == NULL);
+    assert(jobs[0].queued_at == queued_at);
+    assert(state_changes == 2);
+    assert(send_attempts == 1U);
+    assert(attempted_workers[0] == &workers[0]);
+    assert(sends == 0);
+    assert(log_calls == 0);
 }
 
 static void test_requeue_failure_does_not_stop_dispatch(void)
@@ -378,6 +403,7 @@ int main(void)
     test_fifo_oldest_and_sequence_tie();
     test_requeue_preserves_aging();
     test_send_failure_disconnects_and_requeues();
+    test_send_failure_with_no_other_worker();
     test_requeue_failure_does_not_stop_dispatch();
     puts("scheduler tests passed");
     return 0;
