@@ -1,63 +1,26 @@
-# Протокол
+# T04 Wire Protocol
 
-## Командная строка
+Every control message is one UTF-8 line terminated by `\n`. Because TCP is a byte stream, both sides read in a loop until `\n` (or for exact byte lengths on binary payloads).
 
-Параметры ниже относятся к реализации по Details 1 §5.2–5.3. В выводе идентификаторы начинаются с `T04-`.
+## Client to Server (One Request per TCP Connection)
 
-    ./server <port>
-    ./worker <server-host> <server-port> [K]
-    ./client <server-host> <server-port> <verb> …
+| Verb | Wire Request | Server Reply | Client Behavior & Exit Code |
+| :--- | :--- | :--- | :--- |
+| `submit` | `SUBMIT <timeout> <priority> <command>\n` | `<id>\n` (written after `jobs.log` `fsync`) | Prints `<id>` to `stdout`, exits `0` |
+| `status` | `STATUS <id>\n` | `<id> <STATE> [detail]\n` | Prints line to `stdout`, exits `0` |
+| `cancel` | `CANCEL <id>\n` | `<id> CANCELLED\n` or `<id> ALREADY FINISHED\n` | Prints line to `stdout`; exits `0` if cancelled, `1` if already finished |
+| `fetch` | `FETCH <id>\n` | `OK <bytes>\n` + `<bytes>` raw bytes, or `NOT FINISHED\n` | On `OK`: writes exact `<bytes>` to `stdout`, exits `0`. On `NOT FINISHED`: prints `<id> NOT FINISHED` to `stderr`, exits `1` |
+| *(any)* | *(unknown `<id>`)* | `<id> UNKNOWN\n` | Prints `<id> UNKNOWN` to `stdout`, exits `2` |
+| *(any)* | *(connection refused/error)* | *(none)* | Prints `client: cannot connect to <host>:<port>` to `stderr`, exits `3` |
 
-При старте сервер печатает `server: listening on port <port>`, worker — `worker: connected to <host>:<port>, K=<K>`. Значение `K` по умолчанию равно 1. При ошибке соединения клиент пишет в stderr `client: cannot connect to <host>:<port>` и выходит с кодом 3.
+## Worker to Server (Persistent TCP Connection)
 
-| Команда клиента | Вывод | Код выхода |
-| --- | --- | --- |
-| `submit "<command>" <timeout> [priority]` | Только ID задания в stdout, например `T04-1`. | 0 |
-| `status <id>` | Одна строка с ID и состоянием. | 0 |
-| `cancel <id>` | `<id> CANCELLED` либо `<id> ALREADY FINISHED` в stdout. | 0 или 1 соответственно |
-| `fetch <id>` | Вывод задания в stdout побайтово. Для незавершённого задания stdout пуст, в stderr выводится `<id> NOT FINISHED`. | 0 или 1 соответственно |
-| Любая команда с неизвестным ID | `<id> UNKNOWN` в stdout. | 2 |
+| Direction | Message | Meaning |
+| :--- | :--- | :--- |
+| Worker -> Server | `WORKER <K>\n` | Handshake on connect; `K` is max concurrent jobs (default `1`) |
+| Server -> Worker | `ASSIGN <id> <timeout> <command>\n` | Start job `<id>` with `<timeout>` seconds |
+| Server -> Worker | `KILL <id>\n` | Kill process group of running job `<id>` (on `cancel`) |
+| Worker -> Server | `REPORT <id> <state> <bytes>\n` + `<bytes>` | Report final status (`DONE <code>`, `KILLED TIMEOUT`, `KILLED SIGNAL <n>`, `CANCELLED`) followed immediately by `<bytes>` of captured `stdout`+`stderr` |
 
-Строки состояния после ID: `QUEUED`, `RUNNING`, `DONE <exit-code>`, `KILLED TIMEOUT`, `KILLED SIGNAL <signal>`, `CANCELLED`.
-
----
-
-## Формат TCP-протокола (Wire Protocol)
-
-### 1. Общие правила кадрирования (Framing)
-* Все управляющие сообщения передаются в текстовом виде (UTF-8 / ASCII) и завершаются одним символом перевода строки `\n` (`LF`, `0x0A`).
-* Получатель обязан читать байты в цикле до символа `\n` (учитывая фрагментацию пакетов TCP и разрыв соединения до `\n`).
-* Для передачи произвольного вывода заданий (который может содержать много строк, бинарные байты или не заканчиваться `\n`) используется префикс длины: заголовок `... <bytes>\n`, сразу за которым следуют ровно `<bytes>` сырых байтов.
-
-### 2. Сообщения: Клиент → Сервер
-Клиент открывает соединение, отправляет ровно одну строку запроса, читает один ответ и закрывает сокет.
-
-| Сообщение | Поля и кодирование | Описание |
-| --- | --- | --- |
-| `SUBMIT <timeout> <priority> <command>\n` | `<timeout>` — целое > 0; `<priority>` — целое 0..9 (по умолчанию 0); `<command>` — остаток строки до `\n` (может содержать пробелы). | Постановка задания в очередь (`struct job_request`). |
-| `STATUS <id>\n` | `<id>` — строка вида `T04-<N>`. | Запрос текущего состояния задания. |
-| `CANCEL <id>\n` | `<id>` — строка вида `T04-<N>`. | Запрос отмены задания. |
-| `FETCH <id>\n` | `<id>` — строка вида `T04-<N>`. | Запрос захваченного вывода завершённого задания. |
-
-### 3. Сообщения: Сервер → Клиент
-
-| Ответ сервера | Когда отправляется | Действие клиента |
-| --- | --- | --- |
-| `<id>\n` | Успешный `SUBMIT` (после записи в `jobs.log`). | Печатает `<id>` в `stdout`, выход `0`. |
-| `<id> <STATE>\n` | Успешный `STATUS`, где `<STATE>` — одна из строк состояния (`QUEUED`, `RUNNING`, `DONE 0`, `KILLED TIMEOUT`, `KILLED SIGNAL 9`, `CANCELLED`). | Печатает строку в `stdout`, выход `0`. |
-| `<id> CANCELLED\n` | Успешная отмена по `CANCEL`. | Печатает строку в `stdout`, выход `0`. |
-| `<id> ALREADY FINISHED\n` | `CANCEL` для уже завершённого задания. | Печатает строку в `stdout`, выход `1`. |
-| `OK <bytes>\n` + `<bytes>` байт | Успешный `FETCH` для завершённого задания. | Читает ровно `<bytes>` байт, пишет их в `stdout` без изменений, выход `0`. |
-| `NOT FINISHED\n` | `FETCH` для задания в состоянии `QUEUED` или `RUNNING`. | Ничего не пишет в `stdout`, печатает `<id> NOT FINISHED` в `stderr`, выход `1`. |
-| `<id> UNKNOWN\n` | Неизвестный `<id>` на любую из 4 команд. | Печатает `<id> UNKNOWN` в `stdout`, выход `2`. |
-| `ERR <reason>\n` | Некорректный синтаксис запроса или внутренняя ошибка сервера. | Печатает ошибку в `stderr`, выход `1`. |
-
-### 4. Сообщения: Worker ↔ Сервер
-Worker держит постоянное TCP-соединение с сервером.
-
-| Направление | Сообщение | Поля и поведение |
-| --- | --- | --- |
-| Worker → Сервер | `WORKER <K>\n` | Отправляется сразу после подключения; `<K>` — число слотов (`>= 1`). |
-| Сервер → Worker | `ASSIGN <id> <timeout> <command>\n` | Назначение задания; `<command>` занимает остаток строки до `\n`. |
-| Сервер → Worker | `KILL <id>\n` | Требование принудительно завершить выполняемое задание `<id>`. |
-| Worker → Сервер | `REPORT <id> <bytes> <STATE>\n` + `<bytes>` байт | Отчёт о завершении: `<bytes>` — размер вывода, `<STATE>` — финальное состояние (`DONE <code>`, `KILLED TIMEOUT`, `KILLED SIGNAL <sig>`, `CANCELLED`), сразу за `\n` идут `<bytes>` байт вывода. |
+## How `fetch` Framing Works
+Job output can span multiple lines or omit a trailing newline. Instead of scanning for `\n`, the server sends `OK <bytes>\n` first and then streams the exact file byte count (`jobs_fetch()`). The client reads the byte count from the header and calls `read()` in a loop until all `<bytes>` arrive.
