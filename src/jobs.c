@@ -47,20 +47,23 @@ static int ensure_capacity(JobTable *table)
         new_capacity > SIZE_MAX / sizeof(*table->data))
         return -1;
 
-    new_jobs = realloc(table->jobs, new_capacity * sizeof(*table->jobs));
-    if (new_jobs == NULL)
+    new_jobs = calloc(new_capacity, sizeof(*new_jobs));
+    new_data = calloc(new_capacity, sizeof(*new_data));
+    if (new_jobs == NULL || new_data == NULL) {
+        free(new_jobs);
+        free(new_data);
         return -1;
+    }
+
+    if (table->count > 0) {
+        memcpy(new_jobs, table->jobs, table->count * sizeof(*new_jobs));
+        memcpy(new_data, table->data, table->count * sizeof(*new_data));
+    }
+
+    free(table->jobs);
+    free(table->data);
     table->jobs = new_jobs;
-
-    new_data = realloc(table->data, new_capacity * sizeof(*table->data));
-    if (new_data == NULL)
-        return -1;
     table->data = new_data;
-
-    memset(table->jobs + table->capacity, 0,
-           (new_capacity - table->capacity) * sizeof(*table->jobs));
-    memset(table->data + table->capacity, 0,
-           (new_capacity - table->capacity) * sizeof(*table->data));
     table->capacity = new_capacity;
     return 0;
 }
@@ -93,6 +96,23 @@ static const char *state_name(JobState state)
     return "UNKNOWN";
 }
 
+static int restore_output_path(JobData *data, const char *id)
+{
+    char path[128];
+    char *copy;
+    int n;
+
+    n = snprintf(path, sizeof(path), OUTPUT_DIR "/%s.out", id);
+    if (n < 0 || (size_t)n >= sizeof(path))
+        return -1;
+    copy = copy_string(path);
+    if (copy == NULL)
+        return -1;
+    free(data->output_path);
+    data->output_path = copy;
+    return 0;
+}
+
 static int apply_submit(JobTable *table, const char *line)
 {
     char id[JOB_ID_SIZE];
@@ -102,24 +122,28 @@ static int apply_submit(JobTable *table, const char *line)
     const char *command;
     char *command_copy;
     char *id_copy;
-    unsigned long id_seq = 0;
+    unsigned long id_seq;
     Job *job;
     JobData *data;
-
     char *id_end;
-    unsigned long parsed_id;
 
-    if (sscanf(line, "SUBMIT %31s %lld %u %u %n",
+    if (sscanf(line, "SUBMIT %31s %lld %u %u%n",
                id, &queued_at, &timeout, &priority, &consumed) != 4 ||
         consumed <= 0 || timeout == 0 || priority > 9 ||
-        strncmp(id, "T04-", 4) != 0)
-        return 0;
-    errno = 0;
-    parsed_id = strtoul(id + 4, &id_end, 10);
-    if (errno != 0 || id_end == id + 4 || *id_end != '\0')
+        strncmp(id, "T04-", 4) != 0 || line[consumed] != ' ')
         return 0;
 
-    command = line + consumed;
+    errno = 0;
+    if (id[4] < '0' || id[4] > '9')
+        return 0;
+    id_seq = strtoul(id + 4, &id_end, 10);
+    if (errno != 0 || id_end == id + 4 || *id_end != '\0' || id_seq == 0)
+        return 0;
+    if (jobs_find(table, id) != NULL)
+        return 0;
+
+    /* Skip exactly one separator, preserving spaces at the start of command. */
+    command = line + consumed + 1;
     if (*command == '\0' || strchr(command, '\n') != NULL)
         return 0;
 
@@ -137,7 +161,7 @@ static int apply_submit(JobTable *table, const char *line)
         return -1;
     }
 
-    id_seq = parsed_id;
+    /* id_seq was parsed from the SUBMIT id above. */
     job = &table->jobs[table->count];
     data = &table->data[table->count];
     memset(job, 0, sizeof(*job));
@@ -166,6 +190,8 @@ static int apply_state(JobTable *table, const char *line)
     int value = 0;
     int fields;
     Job *job;
+    JobData *data;
+    size_t index;
 
     fields = sscanf(line, "STATE %31s %23s %23s %d",
                     id, state, detail, &value);
@@ -175,46 +201,56 @@ static int apply_state(JobTable *table, const char *line)
     job = jobs_find(table, id);
     if (job == NULL)
         return 0;
+    index = job_index(table, job);
+    data = &table->data[index];
 
-    if (strcmp(state, "QUEUED") == 0)
-        job->state = JOB_QUEUED;
-    else if (strcmp(state, "RUNNING") == 0)
-        job->state = JOB_RUNNING;
-    else if (strcmp(state, "DONE") == 0 && fields >= 3) {
-        JobData *data = &table->data[job_index(table, job)];
-        char path[128];
-        job->state = JOB_DONE;
-        data->exit_code = atoi(detail);
-        if (snprintf(path, sizeof(path), OUTPUT_DIR "/%s.out", id) <
-            (int)sizeof(path))
-            data->output_path = copy_string(path);
-    } else if (strcmp(state, "CANCELLED") == 0) {
-        JobData *data = &table->data[job_index(table, job)];
-        job->state = JOB_CANCELLED;
-        {
-            char path[128];
-            if (snprintf(path, sizeof(path), OUTPUT_DIR "/%s.out", id) <
-                (int)sizeof(path))
-                data->output_path = copy_string(path);
+    if (is_terminal(job->state))
+        return 0;
+
+    if (strcmp(state, "QUEUED") == 0) {
+        if (job->state == JOB_RUNNING) {
+            job->state = JOB_QUEUED;
+            job->worker = NULL;
         }
-    }
-    else if (strcmp(state, "KILLED") == 0 && fields >= 3) {
-        JobData *data = &table->data[job_index(table, job)];
-        job->state = JOB_KILLED;
-        if (strcmp(detail, "TIMEOUT") == 0) {
+    } else if (strcmp(state, "RUNNING") == 0) {
+        if (job->state == JOB_QUEUED)
+            job->state = JOB_RUNNING;
+    } else if (strcmp(state, "DONE") == 0 && fields == 3) {
+        char *end;
+        long parsed;
+
+        errno = 0;
+        parsed = strtol(detail, &end, 10);
+        if (errno != 0 || end == detail || *end != '\0' ||
+            parsed < INT_MIN || parsed > INT_MAX ||
+            (job->state != JOB_QUEUED && job->state != JOB_RUNNING))
+            return 0;
+        data->exit_code = (int)parsed;
+        if (restore_output_path(data, id) == -1)
+            return -1;
+        job->state = JOB_DONE;
+        job->worker = NULL;
+    } else if (strcmp(state, "CANCELLED") == 0 && fields == 2) {
+        if (job->state != JOB_QUEUED && job->state != JOB_RUNNING)
+            return 0;
+        if (restore_output_path(data, id) == -1)
+            return -1;
+        job->state = JOB_CANCELLED;
+    } else if (strcmp(state, "KILLED") == 0 && fields >= 3) {
+        if (job->state != JOB_QUEUED && job->state != JOB_RUNNING)
+            return 0;
+        if (strcmp(detail, "TIMEOUT") == 0 && fields == 3) {
             data->kill_reason = JOB_KILL_TIMEOUT;
-        } else if (strcmp(detail, "SIGNAL") == 0 && fields == 4) {
+        } else if (strcmp(detail, "SIGNAL") == 0 && fields == 4 && value > 0) {
             data->kill_reason = JOB_KILL_SIGNAL;
             data->signal_number = value;
         } else {
-            job->state = JOB_QUEUED;
+            return 0;
         }
-        if (job->state == JOB_KILLED) {
-            char path[128];
-            if (snprintf(path, sizeof(path), OUTPUT_DIR "/%s.out", id) <
-                (int)sizeof(path))
-                data->output_path = copy_string(path);
-        }
+        if (restore_output_path(data, id) == -1)
+            return -1;
+        job->state = JOB_KILLED;
+        job->worker = NULL;
     }
     return 0;
 }
@@ -435,7 +471,8 @@ int jobs_submit(JobTable *table, const struct job_request *request,
     Job *job;
     JobData *data;
 
-    if (table == NULL || request == NULL || request->command == NULL ||
+    if (table == NULL || table != active_table || table->journal_fd < 0 ||
+        request == NULL || request->command == NULL ||
         id_out == NULL || request->timeout_seconds == 0 ||
         request->priority > 9 || strchr(request->command, '\n') != NULL ||
         strchr(request->command, '\r') != NULL)
@@ -522,7 +559,7 @@ int jobs_cancel(JobTable *table, const char *id, int *was_running)
     Job *job;
     int running;
 
-    if (table == NULL || id == NULL)
+    if (table == NULL || table != active_table || id == NULL)
         return -1;
     job = jobs_find(table, id);
     if (job == NULL)
@@ -555,58 +592,92 @@ int jobs_complete(JobTable *table, const char *id,
     size_t index;
     JobData updated;
     char *saved_path = NULL;
+    int was_cancelled;
 
-    if (table == NULL || id == NULL || result == NULL ||
-        (output_size > 0 && output == NULL))
+    if (table == NULL || table != active_table || id == NULL || result == NULL ||
+        (output_size > 0 && output == NULL) || !is_terminal(result->state))
         return -1;
+
     job = jobs_find(table, id);
-    if (job == NULL || job->state != JOB_RUNNING)
+    if (job == NULL)
         return -1;
-    if (!is_terminal(result->state))
+
+    was_cancelled = job->state == JOB_CANCELLED;
+    if (job->state != JOB_RUNNING && !was_cancelled)
+        return -1;
+    if (was_cancelled && (job->worker == NULL ||
+                          table->data[job_index(table, job)].report_received))
         return -1;
 
     index = job_index(table, job);
+    if (index == table->count)
+        return -1;
     updated = table->data[index];
-    if (result->state == JOB_DONE)
-        updated.exit_code = result->exit_code;
-    else if (result->state == JOB_KILLED) {
-        updated.kill_reason = result->kill_reason;
-        updated.signal_number = result->signal_number;
-        if (updated.kill_reason != JOB_KILL_TIMEOUT &&
-            updated.kill_reason != JOB_KILL_SIGNAL)
-            return -1;
+
+    /* Cancellation is already durable; a late worker report only supplies output.
+       It must not overwrite CANCELLED with DONE or KILLED. */
+    if (!was_cancelled) {
+        if (result->state == JOB_DONE) {
+            updated.exit_code = result->exit_code;
+        } else if (result->state == JOB_KILLED) {
+            updated.kill_reason = result->kill_reason;
+            updated.signal_number = result->signal_number;
+            if (updated.kill_reason != JOB_KILL_TIMEOUT &&
+                updated.kill_reason != JOB_KILL_SIGNAL)
+                return -1;
+        }
     }
 
     if (save_output(id, output, output_size, &saved_path) == -1)
         return -1;
+
     free(table->data[index].output_path);
     table->data[index].output_path = saved_path;
-    table->data[index].exit_code = updated.exit_code;
-    table->data[index].kill_reason = updated.kill_reason;
-    table->data[index].signal_number = updated.signal_number;
+    if (!was_cancelled) {
+        table->data[index].exit_code = updated.exit_code;
+        table->data[index].kill_reason = updated.kill_reason;
+        table->data[index].signal_number = updated.signal_number;
+        if (set_state(job, result->state) == -1)
+            return -1;
+    }
+    table->data[index].report_received = true;
 
-    if (set_state(job, result->state) == -1)
-        return -1;
+    /* A report means the worker no longer owns this job slot. The server
+       decrements worker->active_jobs exactly once when it handles this report. */
+    job->worker = NULL;
     return 0;
 }
 
 int jobs_worker_disconnected(JobTable *table, Worker *worker)
 {
     size_t i;
-    if (table == NULL || worker == NULL)
+    int result = 0;
+
+    if (table == NULL || table != active_table || worker == NULL)
         return -1;
+
+    /* The TCP connection is already gone. Never offer this worker new work. */
+    worker->connected = false;
 
     for (i = 0; i < table->count; i++) {
         Job *job = &table->jobs[i];
-        if (job->state == JOB_RUNNING && job->worker == worker) {
-            if (set_state(job, JOB_QUEUED) == -1)
-                return -1;
+
+        if (job->worker != worker)
+            continue;
+
+        if (job->state == JOB_RUNNING) {
+            if (set_state(job, JOB_QUEUED) == -1) {
+                result = -1;
+                break;
+            }
+        } else {
+            /* CANCELLED is terminal; KILLED/DONE must never be requeued. */
             job->worker = NULL;
         }
     }
-    worker->connected = false;
+
     worker->active_jobs = 0;
-    return 0;
+    return result;
 }
 
 int jobs_fetch(const JobTable *table, const char *id, int fd)
@@ -656,39 +727,43 @@ int jobs_fetch(const JobTable *table, const char *id, int fd)
 int jobs_format_status(const JobTable *table, const char *id,
                        char *buffer, size_t buffer_size)
 {
-    const Job *job = jobs_find_const(table, id);
+    const Job *job;
     const JobData *data;
     int n;
 
-    if (buffer == NULL || buffer_size == 0)
+    if (table == NULL || id == NULL || buffer == NULL || buffer_size == 0)
         return -1;
+
+    job = jobs_find_const(table, id);
     if (job == NULL) {
-        n = snprintf(buffer, buffer_size, "%s UNKNOWN", id ? id : "");
-        return n < 0 || (size_t)n >= buffer_size ? -1 : 0;
+        n = snprintf(buffer, buffer_size, "%s UNKNOWN", id);
+    } else {
+        data = jobs_data_const(table, job);
+        if (data == NULL)
+            return -1;
+
+        switch (job->state) {
+        case JOB_QUEUED:
+        case JOB_RUNNING:
+        case JOB_CANCELLED:
+            n = snprintf(buffer, buffer_size, "%s %s", job->id,
+                         state_name(job->state));
+            break;
+        case JOB_DONE:
+            n = snprintf(buffer, buffer_size, "%s DONE %d", job->id,
+                         data->exit_code);
+            break;
+        case JOB_KILLED:
+            if (data->kill_reason == JOB_KILL_TIMEOUT)
+                n = snprintf(buffer, buffer_size, "%s KILLED TIMEOUT", job->id);
+            else
+                n = snprintf(buffer, buffer_size, "%s KILLED SIGNAL %d",
+                             job->id, data->signal_number);
+            break;
+        default:
+            return -1;
+        }
     }
-    data = jobs_data_const(table, job);
-    if (data == NULL)
-        return -1;
-    switch (job->state) {
-    case JOB_QUEUED:
-    case JOB_RUNNING:
-    case JOB_CANCELLED:
-        n = snprintf(buffer, buffer_size, "%s %s", job->id,
-                     state_name(job->state));
-        break;
-    case JOB_DONE:
-        n = snprintf(buffer, buffer_size, "%s DONE %d", job->id,
-                     data->exit_code);
-        break;
-    case JOB_KILLED:
-        if (data->kill_reason == JOB_KILL_TIMEOUT)
-            n = snprintf(buffer, buffer_size, "%s KILLED TIMEOUT", job->id);
-        else
-            n = snprintf(buffer, buffer_size, "%s KILLED SIGNAL %d",
-                         job->id, data->signal_number);
-        break;
-    default:
-        return -1;
-    }
+
     return n < 0 || (size_t)n >= buffer_size ? -1 : 0;
 }
