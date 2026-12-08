@@ -1,104 +1,96 @@
 ---
-title: "T04 Job Runner — Report"
-subtitle: "SOC 3010 Operating Systems, Inha University in Tashkent, Fall 2026 — Team T04"
+title: "T04 Job Runner"
+subtitle: "SOC 3010 Operating Systems, Fall 2026, team T04"
 ---
 
-<!-- Source of report.pdf. Build: docs/report/build.sh. Four pages at most.
-     Written from what we built, not from what we hoped to build.
-     Lines marked TODO must be replaced with real data before the upload. -->
+<!-- source of report.pdf, build it with: make report (max 4 pages)
+     TODO = fill in after we have real runs -->
 
-# 1. Design in one diagram
+# 1. Design
 
-![Three programs on two machines](design.svg)
+![Client, server and worker](design.svg)
 
-The **server** runs on machine A and the **worker** on machine B (two laptops,
-or two virtual machines on one laptop). Each machine shows its own address
-with `ip a`, and the worker is started with the server's address, never
-`127.0.0.1`. The **client** opens a new TCP connection for every request; the
-worker opens one long-lived TCP connection to the server and announces its
-capacity *K*, so the server needs no list of workers.
+The server runs on one computer and the worker on another. We find each
+computer's address with `ip a` and start the worker with the server's
+address (not `127.0.0.1`). The client opens a new connection for every
+command. The worker connects once, tells the server how many jobs it can run
+at the same time (K), and stays connected.
 
-The server is one process with **one thread per connection** (pthreads): a
-client that connects and says nothing blocks only its own thread. All threads
-share one **job table** guarded by one **mutex**. Every change of a job's state
-goes through one function, `set_state()`, which appends a line to `jobs.log`
-and then changes the table while holding the mutex, so the order of lines in
-the journal is the order of the changes. Finished output is kept in
-`out/<id>` next to the journal.
+The server uses one thread per connection, so a client that connects and
+sends nothing only blocks its own thread. All threads share one job table
+with one mutex. Every state change goes through `set_state()`: it writes the
+line to `jobs.log` first and then changes the table, while holding the lock.
+That way the journal has the changes in the same order they happened. Job
+output is saved in `out/<id>`.
 
-TODO (after integration): confirm thread layout, function names and where the
-output files live against the merged code.
+TODO: check this against the merged code (function names, where output goes).
 
-# 2. The protocol
+# 2. Protocol
 
-One message per line, ending in `\n`, read in a loop until `\n` (one `write`
-is not one `read`). Output bytes follow a header that carries their length.
+Every message is one line ending with `\n`. We read in a loop until the `\n`,
+because one `write` on one side is not always one `read` on the other.
+Output is sent after a header that says how many bytes it is.
 
-| Message | Sender → receiver | Answer / effect |
+| Message | From → to | Answer / what happens |
 |---|---|---|
-| `SUBMIT <timeout> <priority> <command>` | client → server | `<id>`, sent after the line is in `jobs.log` |
-| `STATUS <id>` | client → server | `<id> QUEUED` · `RUNNING` · `DONE <code>` · `KILLED TIMEOUT` · `KILLED SIGNAL <n>` · `CANCELLED` |
+| `SUBMIT <timeout> <priority> <command>` | client → server | `<id>`, sent only after it is in `jobs.log` |
+| `STATUS <id>` | client → server | `<id> QUEUED` / `RUNNING` / `DONE <code>` / `KILLED TIMEOUT` / `KILLED SIGNAL <n>` / `CANCELLED` |
 | `CANCEL <id>` | client → server | `<id> CANCELLED` or `<id> ALREADY FINISHED` |
-| `FETCH <id>` | client → server | `OK <bytes>` + exactly `<bytes>` raw bytes, or `NOT FINISHED` |
-| unknown id (any verb) | server → client | `<id> UNKNOWN` |
+| `FETCH <id>` | client → server | `OK <bytes>` and then the bytes, or `NOT FINISHED` |
+| unknown id | server → client | `<id> UNKNOWN` |
 | bad request | server → client | `ERR <reason>` |
-| `WORKER <K>` | worker → server | first message: capacity *K* |
-| `ASSIGN <id> <timeout> <command>` | server → worker | worker runs the job |
-| `KILL <id>` | server → worker | worker kills the job's process group (cancel) |
-| `REPORT <id> <bytes> <state>` + bytes | worker → server | final state and captured output |
+| `WORKER <K>` | worker → server | first message, K = how many jobs at once |
+| `ASSIGN <id> <timeout> <command>` | server → worker | run this job |
+| `KILL <id>` | server → worker | kill the job's process group (cancel) |
+| `REPORT <id> <bytes> <state>` + bytes | worker → server | result and output |
 
-**How the answer to `fetch` ends:** by its length prefix. The client reads
-exactly `<bytes>` bytes after `OK <bytes>\n` and writes them to standard
-output unchanged, so output with many lines, or with no final newline, arrives
-byte for byte. `REPORT` carries the output to the server the same way.
+How `fetch` knows where the output ends: from the byte count. The client
+reads exactly that many bytes after `OK <bytes>` and prints them as they are,
+so output with many lines or without a last newline still comes out the same.
 
-TODO: re-check against the merged `docs/protocol.md` and the code.
+TODO: check against the final `docs/protocol.md`.
 
-# 3. The policy and a trace that proves it
+# 3. Policy and trace
 
-**Priority with aging.** The highest effective priority runs first, where the
-effective priority is the submitted priority (0–9, default 0) plus one point
-for every 3 seconds the job has waited, so a low-priority job cannot starve.
-Ties go to the shorter timeout, then the earlier arrival, then the lower
-submission number; the free worker is chosen first-fit in connection order.
+We use priority with aging. A job's priority is what was submitted (0-9,
+default 0) plus 1 for every 3 seconds it has waited, so low priority jobs
+don't wait forever. If two jobs are equal, the shorter timeout goes first,
+then the one that came first. A job goes to the first worker in the list that
+has a free slot.
 
-TODO: trace from a real run on two machines. Planned run: one worker with
-K = 1 busy on `sleep 20`; submit a priority-0 job, then priority-9 jobs every
-few seconds; the server's `server: job <id> sent to worker <w> (base= eff=
-waited=)` lines show the priority-9 jobs going first until the old job's
-aging bonus lifts it above them. Paste the real lines here.
+TODO: paste a real trace. Plan: one worker with K=1 busy on `sleep 20`,
+submit a priority 0 job, then priority 9 jobs every few seconds. The
+`server: job ... sent to worker ...` lines should show the 9s going first
+until the old job has waited long enough to get ahead of them.
 
-# 4. Part 2: the journal
+# 4. Journal
 
-TODO (Durability and recovery owner): final line format, e.g.
-`SUBMIT <id> <submit-time> <timeout> <priority> <command>` and
-`STATE <id> <state>`. The submit time is needed so that a job re-queued after a
-restart keeps its original arrival time for aging.
+TODO (Kobuljon): our line format, for example
+`SUBMIT <id> <time> <timeout> <priority> <command>` and `STATE <id> <state>`.
+We keep the submit time so a job that is put back in the queue after a
+restart keeps its old place.
 
-**At restart, in order:** TODO — open `jobs.log` for reading; apply every line
-to the table without writing to the journal; jobs left `RUNNING` go back to
-`QUEUED`; the next id continues after the highest id seen; open the journal for
-appending; start listening.
+At restart: TODO, in order. Read `jobs.log` line by line and rebuild the
+table, put jobs that were RUNNING back to QUEUED, continue ids after the
+highest one, open the journal for writing, start listening.
 
-**Write first, then answer:** the `SUBMIT` line is on the disk (`fsync` in
-`journal_append`) before the id is sent, so a job whose id the client printed
-survives `kill -9`. A `kill -9` ends only the process, but a power cut also
-ends the OS, and only `fsync` protects against that.
+We write first and answer after: the SUBMIT line is on disk (`fsync`) before
+the client gets the id, so if the server is killed with `kill -9` right
+after, the job is still there. `kill -9` only kills the process, but a power
+cut stops the whole OS, and only `fsync` helps with that.
 
-**A command that must not run twice:** a job that was `RUNNING` when the server
-died runs again from the start. `echo entry >> ledger.txt` would then append
-its line twice; a command that moves money or sends a message would repeat its
-effect. TODO: pick the example we show at the fair.
+A command that should not run twice: a job that was RUNNING when the server
+died runs again from the start. `echo line >> file.txt` would add the line
+twice. TODO: choose the example we show.
 
-# 5. One real failure
+# 5. A real failure
 
-TODO: a real bug from our development, with our own log lines, how we found
-the cause, and what we changed (commit id). Collect candidates during
-integration in `docs/report/failures.md`.
+TODO: one real bug from our work with our own log lines, how we found it and
+what we changed (commit). We collect them in `docs/report/failures.md`.
 
-# 6. Who owns what
+# 6. Who did what
 
-Team leader: **Olloer**. This table agrees with `README.md`.
+Team leader: Olloer.
 
 | Component | Owner |
 |---|---|

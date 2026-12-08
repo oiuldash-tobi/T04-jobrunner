@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds report.pdf in the repository root from docs/report/report.md.
-# Needs pandoc and Google Chrome or Chromium (not needed to build the programs).
+# makes report.pdf in the repo root from docs/report/report.md
+# needs pandoc and chrome (only for the report, not for make)
 set -e
 cd "$(dirname "$0")"
 

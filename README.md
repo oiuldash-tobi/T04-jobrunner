@@ -1,16 +1,16 @@
 # T04 Job Runner
 
-Team **T04**, SOC 3010 Operating Systems, Inha University in Tashkent, Fall 2026.
+SOC 3010 Operating Systems term project, team T04 (Inha University in Tashkent, Fall 2026).
 
-A distributed job runner in C for Linux. A client submits a shell command, the
-server queues it and picks the next job with its scheduling policy, and a worker
-on another machine runs it, captures its output, enforces its timeout and
-reports the result. The server keeps a journal (`jobs.log`) so that no accepted
-job is lost when it is killed and started again. Job ids look like `T04-1`.
+A job runner written in C for Linux. You send a shell command to the server
+with the client, the server puts it in a queue and gives it to a worker,
+usually on another computer. The worker runs it, keeps its output and kills it
+if it takes longer than its timeout. The server writes everything to
+`jobs.log`, so after a crash and restart it still knows about every job.
 
 ## Team
 
-**Team leader:** Olloer
+Team leader: Olloer
 
 | Component | Owner |
 | --- | --- |
@@ -21,31 +21,27 @@ job is lost when it is killed and started again. Job ids look like `T04-1`.
 | Operations and report | Gayrat Usmanov |
 | Testing and load | Azizbek |
 
-This table must agree with section 6 of `report.pdf`.
-
 ## Build
 
-On Ubuntu 22.04 or 24.04 with only `build-essential` installed, in the root of
-the repository:
+You need Ubuntu 22.04 or 24.04 with `build-essential`.
 
 ```sh
-make          # builds ./server ./worker ./client
-make test     # builds and runs the scheduler unit tests (not part of make)
-make clean    # removes all of them
+make          # builds server, worker and client
+make test     # builds and runs the scheduler tests
+make clean    # deletes what make built
 ```
 
-`src/journal.h` is the course-provided file and must stay unchanged.
+`src/journal.h` is the file we got from the course. Don't change it.
 
-Scheduler settings for a live demo (`-B` forces a full rebuild):
+To try a different scheduling setting, rebuild with `-B`:
 
 ```sh
-make -B POLICY=FIFO        # FIFO instead of priority with aging
+make -B POLICY=FIFO        # FIFO instead of priority
 make -B AGING=0            # priority without aging
-make -B AGING_INTERVAL=5   # one priority point per 5 s of waiting
+make -B AGING_INTERVAL=5   # +1 priority every 5 seconds of waiting
 ```
 
-`make zip` writes `T04-jobrunner.zip` from the last commit (`git archive`), the
-ZIP uploaded on eClass together with the repository URL and `report.pdf`.
+`make zip` packs the last commit into `T04-jobrunner.zip` for the eClass upload.
 
 ## Run
 
@@ -58,22 +54,16 @@ ZIP uploaded on eClass together with the repository URL and `report.pdf`.
 ./client <server-ip> 5000 fetch  T04-1
 ```
 
-The server writes `jobs.log` and `out/` in the directory it was started from.
-Both are runtime data and are not committed.
+The server creates `jobs.log` and `out/` in the folder you start it from.
+They are not in git.
 
-## Repository layout
+## Folders
 
-| Path | Contents |
-| --- | --- |
-| `src/` | `server.c`, `worker.c`, `client.c` and shared headers |
-| `tests/` | Test and load scripts |
-| `docs/` | Protocol, architecture, report sources |
-| `docs/notes/` | Personal work notes (keep them out of the root) |
-| `report.pdf` | The final report (four pages at most) |
+- `src/` - the code
+- `tests/` - tests and load scripts
+- `docs/` - protocol, architecture, report sources
+- `docs/notes/` - our own work notes
+- `report.pdf` - the final report
 
-## Team workflow
-
-- [Branches and pull requests](CONTRIBUTING.md)
-- [Architecture and component boundaries](docs/architecture.md)
-- [Command-line contract and TCP protocol](docs/protocol.md)
-- [Test plan](tests/README.md)
+More: [CONTRIBUTING.md](CONTRIBUTING.md), [docs/architecture.md](docs/architecture.md),
+[docs/protocol.md](docs/protocol.md), [tests/README.md](tests/README.md)

@@ -1,8 +1,8 @@
-# Failure log (source for report section 5)
+# Bugs we hit
 
-Write down every real bug while it happens: the date, the log lines
-(copy them exactly), how the cause was found, and the commit that fixed it.
-Report section 5 picks one of these.
+When something breaks, add a row here: when, who, the log lines (copy them
+as they are), what the cause was and the commit that fixed it.
+One of these goes into section 5 of the report.
 
-| Date | Who | What went wrong (log lines) | Cause and how we found it | Fix (commit) |
+| Date | Who | What happened (log lines) | Cause | Fix (commit) |
 |---|---|---|---|---|
