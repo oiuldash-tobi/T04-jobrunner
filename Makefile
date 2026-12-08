@@ -1,6 +1,7 @@
 # T04 Job Runner - build for SOC 3010 Operating Systems.
-# `make` in the root builds ./server ./worker ./client on a fresh Ubuntu
-# with build-essential only. Recipe lines start with a TAB.
+# `make` in the root builds exactly ./server ./worker ./client on a fresh
+# Ubuntu with build-essential only. No language-standard flag: gcc default mode.
+# Recipe lines start with a TAB.
 
 CC      = gcc
 # -pthread: the server uses one thread per client and per worker connection.
@@ -8,11 +9,12 @@ CFLAGS  = -Wall -Wextra -g -pthread
 LDLIBS  = -pthread
 
 # Every .c file each program is built from. Add new files here.
-SERVER_SRCS = src/server.c
+SERVER_SRCS = src/server.c src/jobs.c src/scheduler.c
 WORKER_SRCS = src/worker.c
 CLIENT_SRCS = src/client.c
 
-# Shared headers: if one changes, everything is rebuilt.
+# Shared headers (journal.h, jobrunner.h, jobs.h, scheduler.h, ...):
+# if one changes, every program is rebuilt.
 HEADERS = $(wildcard src/*.h)
 
 # Scheduler switches for the demo, e.g. `make -B POLICY=FIFO`.
@@ -28,7 +30,11 @@ endif
 
 PROGRAMS = server worker client
 
-.PHONY: all clean zip report
+# Unit tests: built and run only by `make test`, never by plain `make`.
+TEST_SCHEDULER      = tests/test_scheduler
+TEST_SCHEDULER_SRCS = tests/test_scheduler.c src/scheduler.c
+
+.PHONY: all clean test zip report
 
 all: $(PROGRAMS)
 
@@ -41,8 +47,14 @@ worker: $(WORKER_SRCS) $(HEADERS)
 client: $(CLIENT_SRCS) $(HEADERS)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $(CLIENT_SRCS) $(LDLIBS)
 
+test: $(TEST_SCHEDULER)
+	./$(TEST_SCHEDULER)
+
+$(TEST_SCHEDULER): $(TEST_SCHEDULER_SRCS) $(HEADERS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $(TEST_SCHEDULER_SRCS) $(LDLIBS)
+
 clean:
-	rm -f $(PROGRAMS)
+	rm -f $(PROGRAMS) $(TEST_SCHEDULER)
 
 # The ZIP for eClass: exactly the last commit, nothing uncommitted.
 zip:

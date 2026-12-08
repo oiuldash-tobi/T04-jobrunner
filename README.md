@@ -30,7 +30,8 @@ the repository:
 
 ```sh
 make          # builds ./server ./worker ./client
-make clean    # removes them
+make test     # builds and runs the scheduler unit tests (not part of make)
+make clean    # removes all of them
 ```
 
 `src/journal.h` is the course-provided file and must stay unchanged.
@@ -67,6 +68,7 @@ Both are runtime data and are not committed.
 | `src/` | `server.c`, `worker.c`, `client.c` and shared headers |
 | `tests/` | Test and load scripts |
 | `docs/` | Protocol, architecture, report sources |
+| `docs/notes/` | Personal work notes (keep them out of the root) |
 | `report.pdf` | The final report (four pages at most) |
 
 ## Team workflow
