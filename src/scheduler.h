@@ -1,11 +1,9 @@
 #ifndef SCHEDULER_H
 #define SCHEDULER_H
 
-#include <stdbool.h>
 #include <stddef.h>
-#include <time.h>
 
-#include "jobrunner.h"
+#include "jobs.h"
 
 /* Change ACTIVE_POLICY or AGING_ENABLED and rebuild for the live demo. */
 #define POLICY_PRIORITY 1
@@ -31,39 +29,6 @@
 #error "ACTIVE_POLICY must be POLICY_PRIORITY or POLICY_FIFO"
 #endif
 
-typedef enum job_state JobState;
-
-enum {
-    QUEUED = JOB_QUEUED,
-    RUNNING = JOB_RUNNING,
-    DONE = JOB_DONE,
-    KILLED = JOB_KILLED,
-    CANCELLED = JOB_CANCELLED
-};
-
-typedef struct Worker Worker;
-
-/*
- * Temporary adapter: the server's central job table must provide these fields.
- * seq, not the string id, breaks final ties: "T12-10" sorts before "T12-9".
- */
-typedef struct Job {
-    const char *id;
-    unsigned long seq;
-    JobState state;
-    unsigned int priority;
-    unsigned int timeout_seconds;
-    time_t queued_at;
-    Worker *worker;
-} Job;
-
-/* Temporary adapter: mirror these fields in the server's worker table. */
-struct Worker {
-    bool connected;
-    int active_jobs;
-    int max_slots;
-};
-
 typedef int (*SchedulerSendJob)(Worker *worker, Job *job);
 typedef void (*SchedulerLog)(const Job *job, size_t worker_index,
                              unsigned int base_priority,
@@ -85,9 +50,9 @@ typedef void (*SchedulerLog)(const Job *job, size_t worker_index,
  *     unlock_job_table(srv);
  *
  * Make that call after submit, worker connect, job finish, cancellation of a
- * running job, journal replay, and worker disconnect. On worker disconnect,
- * this hook only dispatches; requeueing that worker's jobs belongs to the
- * durability owner. Do not call dispatch recursively from the send callback.
+ * running job, journal replay, and worker disconnect. The server handles a
+ * real disconnect with jobs_worker_disconnected() before dispatching.
+ * Do not call dispatch recursively from the send callback.
  */
 int set_state(Job *job, JobState new_state);
 

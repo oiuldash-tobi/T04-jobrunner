@@ -170,6 +170,7 @@ int scheduler_dispatch(Job *jobs, size_t njobs,
     size_t iteration;
     size_t max_iterations;
     int dispatched = 0;
+    int transition_failed = 0;
 
     if (jobs == NULL || workers == NULL || njobs == 0U || nworkers == 0U) {
         return 0;
@@ -215,13 +216,25 @@ int scheduler_dispatch(Job *jobs, size_t njobs,
             continue;
         }
 
+        /* A failed send means the worker is gone; recover every job it owns. */
         worker->connected = false;
         worker->active_jobs = 0;
-        if (set_state(job, JOB_QUEUED) != 0) {
-            return -1;
+        {
+            size_t i;
+
+            for (i = 0U; i < njobs; ++i) {
+                if (jobs[i].state != JOB_RUNNING ||
+                    jobs[i].worker != worker) {
+                    continue;
+                }
+                if (set_state(&jobs[i], JOB_QUEUED) != 0) {
+                    transition_failed = 1;
+                    continue;
+                }
+                jobs[i].worker = NULL;
+            }
         }
-        job->worker = NULL;
     }
 
-    return dispatched;
+    return transition_failed ? -1 : dispatched;
 }

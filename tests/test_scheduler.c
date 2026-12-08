@@ -3,11 +3,15 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "../src/jobs.h"
 #include "../src/scheduler.h"
 
 static int state_changes;
 static int sends;
 static int send_failures_remaining;
+static unsigned long fail_requeue_seq;
+static size_t send_attempts;
+static Worker *attempted_workers[16];
 static int log_calls;
 static unsigned long logged_seq;
 static size_t logged_worker;
@@ -20,7 +24,13 @@ static unsigned long sent_seq[16];
 int set_state(Job *job, JobState new_state)
 {
     assert(job != NULL);
+    if (new_state == JOB_QUEUED && job->seq == fail_requeue_seq) {
+        return -1;
+    }
     job->state = new_state;
+    if (new_state == JOB_QUEUED) {
+        job->worker = NULL;
+    }
     ++state_changes;
     return 0;
 }
@@ -29,6 +39,11 @@ static int mock_send_job(Worker *worker, Job *job)
 {
     assert(worker != NULL);
     assert(job != NULL);
+    if (send_attempts <
+        sizeof(attempted_workers) / sizeof(attempted_workers[0])) {
+        attempted_workers[send_attempts] = worker;
+    }
+    ++send_attempts;
     if (send_failures_remaining > 0) {
         --send_failures_remaining;
         return -1;
@@ -76,6 +91,8 @@ static void reset_mocks(void)
     state_changes = 0;
     sends = 0;
     send_failures_remaining = 0;
+    fail_requeue_seq = 0UL;
+    send_attempts = 0U;
     log_calls = 0;
     logged_seq = 0UL;
     logged_worker = 0U;
@@ -286,27 +303,69 @@ static void test_requeue_preserves_aging(void)
 static void test_send_failure_disconnects_and_requeues(void)
 {
     Worker workers[] = {
-        {true, 0, 1},
+        {true, 1, 2},
         {true, 0, 1}
     };
     Job jobs[] = {
-        make_job("T12-1", 1UL, JOB_QUEUED, 4U, 10U, 10)
+        make_job("T12-1", 1UL, JOB_RUNNING, 4U, 10U, 10),
+        make_job("T12-2", 2UL, JOB_QUEUED, 4U, 10U, 11)
     };
-    time_t queued_at = jobs[0].queued_at;
+    time_t queued_at_a = jobs[0].queued_at;
+    time_t queued_at_b = jobs[1].queued_at;
 
     reset_mocks();
     send_failures_remaining = 1;
-    assert(dispatch(jobs, 1U, workers, 2U, 10) == 1);
+    jobs[0].worker = &workers[0];
+    assert(dispatch(jobs, 2U, workers, 2U, 20) == 1);
+    assert(!workers[0].connected);
+    assert(workers[0].active_jobs == 0);
+    assert(workers[1].active_jobs == 1);
+    assert(workers[1].connected);
+    assert(jobs[0].queued_at == queued_at_a);
+    assert(jobs[1].queued_at == queued_at_b);
+    assert((jobs[0].state == JOB_RUNNING && jobs[0].worker == &workers[1] &&
+            jobs[1].state == JOB_QUEUED && jobs[1].worker == NULL) ||
+           (jobs[1].state == JOB_RUNNING && jobs[1].worker == &workers[1] &&
+            jobs[0].state == JOB_QUEUED && jobs[0].worker == NULL));
+    assert(state_changes == 4);
+    assert(sends == 1);
+    assert(send_attempts == 2U);
+    assert(attempted_workers[0] == &workers[0]);
+    assert(attempted_workers[1] == &workers[1]);
+    assert(log_calls == 1);
+    assert(logged_worker == 1U);
+}
+
+static void test_requeue_failure_does_not_stop_dispatch(void)
+{
+    Worker workers[] = {
+        {true, 1, 2},
+        {true, 0, 1}
+    };
+    Job jobs[] = {
+        make_job("T12-1", 1UL, JOB_RUNNING, 4U, 10U, 10),
+        make_job("T12-2", 2UL, JOB_QUEUED, 4U, 10U, 11)
+    };
+    time_t queued_at_a = jobs[0].queued_at;
+    time_t queued_at_b = jobs[1].queued_at;
+
+    reset_mocks();
+    jobs[0].worker = &workers[0];
+    fail_requeue_seq = jobs[0].seq;
+    send_failures_remaining = 1;
+    assert(dispatch(jobs, 2U, workers, 2U, 20) == -1);
     assert(!workers[0].connected);
     assert(workers[0].active_jobs == 0);
     assert(workers[1].active_jobs == 1);
     assert(jobs[0].state == JOB_RUNNING);
-    assert(jobs[0].worker == &workers[1]);
-    assert(jobs[0].queued_at == queued_at);
-    assert(state_changes == 3);
-    assert(sends == 1);
-    assert(log_calls == 1);
-    assert(logged_worker == 1U);
+    assert(jobs[0].worker == &workers[0]);
+    assert(jobs[1].state == JOB_RUNNING);
+    assert(jobs[1].worker == &workers[1]);
+    assert(jobs[0].queued_at == queued_at_a);
+    assert(jobs[1].queued_at == queued_at_b);
+    assert(send_attempts == 2U);
+    assert(attempted_workers[0] == &workers[0]);
+    assert(attempted_workers[1] == &workers[1]);
 }
 
 int main(void)
@@ -319,6 +378,7 @@ int main(void)
     test_fifo_oldest_and_sequence_tie();
     test_requeue_preserves_aging();
     test_send_failure_disconnects_and_requeues();
+    test_requeue_failure_does_not_stop_dispatch();
     puts("scheduler tests passed");
     return 0;
 }
