@@ -3,6 +3,7 @@
 #include "scheduler.h"
 #include <arpa/inet.h>
 #include <errno.h>
+#include <stdatomic.h>
 #include <limits.h>
 #include <poll.h>
 #include <pthread.h>
@@ -36,6 +37,7 @@ static size_t live;
 static char messages[LOG_SLOTS][LOG_LINE];
 static size_t head, queued;
 static bool log_closed;
+static atomic_ulong dropped_events;
 static pthread_mutex_t log_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t log_ready = PTHREAD_COND_INITIALIZER;
 
@@ -49,6 +51,8 @@ static void event(const char *format, ...)
         va_end(args);
         queued++;
         pthread_cond_signal(&log_ready);
+    } else {
+        atomic_fetch_add(&dropped_events, 1);
     }
     pthread_mutex_unlock(&log_lock);
 }
@@ -70,6 +74,9 @@ static void *write_events(void *unused)
         queued--;
         pthread_mutex_unlock(&log_lock);
 
+        unsigned long dropped = atomic_exchange(&dropped_events, 0);
+        if (dropped)
+            dprintf(STDOUT_FILENO, "server: warning: %lu log events dropped\n", dropped);
         size_t left = strlen(line);
         const char *next = line;
         while (left) {
@@ -179,18 +186,19 @@ static void worker_stream(struct connection *peer, FILE *in, unsigned long k)
             break;
         pthread_mutex_lock(&lock);
         Job *job = jobs_find(&table,id);
-        bool error = false;
         if (job && job->worker == w && w->active_jobs > 0) {
-            if (jobs_complete(&table,id,&r,output,bytes) == 0) {
+            enum jobs_report_result result = jobs_complete(&table,id,&r,output,bytes);
+            if (result == JOBS_REPORT_SAVED ||
+                result == JOBS_REPORT_LATE_SAVED_AFTER_CANCEL) {
                 char status[128];
                 if (!jobs_format_status(&table,id,status,sizeof(status)))
                     event("server: job finished %s\n", status);
                 w->active_jobs--;
                 dispatch();
-            } else error = true;
+            } else if (result == JOBS_REPORT_ERROR)
+                event("server: completion failed for %s\n", id);
         }
         pthread_mutex_unlock(&lock);
-        if (error) break;
     }
 }
 
@@ -301,7 +309,7 @@ static void accept_peer(int listener)
         pthread_t thread;
         if (!pthread_create(&thread,NULL,serve_connection,&peers[i])) {
             pthread_detach(thread);
-            event("server: connection %zu connected\n", i);
+            event("server: client connected (connection %zu)\n", i);
             live++;
             fd=-1;
         } else peers[i].used=false;
@@ -324,7 +332,7 @@ int main(int argc, char **argv)
     int one=1;
     struct sockaddr_in addr={ .sin_family=AF_INET,.sin_port=htons(port),.sin_addr={htonl(INADDR_ANY)} };
     if (sigfd<0 || listener<0 || setsockopt(listener,SOL_SOCKET,SO_REUSEADDR,&one,sizeof(one)) ||
-        bind(listener,(struct sockaddr *)&addr,sizeof(addr)) || listen(listener,128)) {
+        bind(listener,(struct sockaddr *)&addr,sizeof(addr))) {
         perror("server: startup");
         return 1;
     }
@@ -334,6 +342,7 @@ int main(int argc, char **argv)
     if (jobs_init(&table,"jobs.log")) { perror("server: journal"); return 1; }
     dispatch();
     pthread_mutex_unlock(&lock);
+    if (listen(listener,128)) { perror("server: listen"); return 1; }
     event("server: listening on port %lu\n",port);
     struct pollfd fds[]={{listener,POLLIN,0},{sigfd,POLLIN,0}};
     for (;;) {
