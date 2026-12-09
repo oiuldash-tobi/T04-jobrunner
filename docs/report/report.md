@@ -1,7 +1,7 @@
 ---
 title: "T04 Job Runner: Term Project Report"
 subtitle: "SOC 3010 Operating Systems, Fall 2026"
-author: "Team T04: Olloer, Laziza, Abdurahmon Muxtorov, Kobuljon, Gayrat Usmanov, Azizbek"
+author: "Team T04: Olloer Iuldashaliev, Laziza Islomova, Abdurahmon Muxtorov, Qobuljon Olimov, Gayrat Usmanov, Azizbek Najimov"
 date: "December 2026"
 ---
 
@@ -114,13 +114,13 @@ what we changed (commit). We collect them in `docs/report/failures.md`.
 
 # 6. Who did what
 
-Team leader: Olloer.
+Team leader: Olloer Iuldashaliev.
 
-| Component | Owner |
-|---|---|
-| Protocol and client | Laziza |
-| Scheduler and policy | Abdurahmon Muxtorov |
-| Worker and limits | Olloer |
-| Durability and recovery | Kobuljon |
-| Operations and report | Gayrat Usmanov |
-| Testing and load | Azizbek |
+| Component | Owner | Student ID |
+|---|---|---|
+| Protocol and client | Laziza Islomova | U2410097 |
+| Scheduler and policy | Abdurahmon Muxtorov | U2410154 |
+| Worker and limits | Olloer Iuldashaliev | U2410099 |
+| Durability and recovery | Qobuljon Olimov | U2410180 |
+| Operations and report | Gayrat Usmanov | U2110281 |
+| Testing and load | Azizbek Najimov | U2410155 |

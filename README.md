@@ -10,16 +10,16 @@ if it takes longer than its timeout. The server writes everything to
 
 ## Team
 
-Team leader: Olloer
+Team leader: Olloer Iuldashaliev
 
-| Component | Owner |
-| --- | --- |
-| Protocol and client | Laziza |
-| Scheduler and policy | Abdurahmon Muxtorov |
-| Worker and limits | Olloer |
-| Durability and recovery | Kobuljon |
-| Operations and report | Gayrat Usmanov |
-| Testing and load | Azizbek |
+| Component | Owner | Student ID |
+| --- | --- | --- |
+| Protocol and client | Laziza Islomova | U2410097 |
+| Scheduler and policy | Abdurahmon Muxtorov | U2410154 |
+| Worker and limits | Olloer Iuldashaliev | U2410099 |
+| Durability and recovery | Qobuljon Olimov | U2410180 |
+| Operations and report | Gayrat Usmanov | U2110281 |
+| Testing and load | Azizbek Najimov | U2410155 |
 
 ## Build
 
