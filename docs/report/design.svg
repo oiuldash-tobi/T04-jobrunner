@@ -28,7 +28,7 @@
   <text x="252" y="212" text-anchor="middle">jobs.log</text>
   <text x="252" y="227" text-anchor="middle">(journal.h, fsync)</text>
   <rect x="315" y="195" width="105" height="40" rx="0" fill="#fff" stroke="#333" stroke-dasharray="4 2"/>
-  <text x="367" y="212" text-anchor="middle">out/&lt;id&gt;</text>
+  <text x="367" y="212" text-anchor="middle">out/&lt;id&gt;.out</text>
   <text x="367" y="227" text-anchor="middle">job output files</text>
   <text x="310" y="262" text-anchor="middle" fill="#000">files in the directory the</text>
   <text x="310" y="277" text-anchor="middle" fill="#000">server was started from</text>

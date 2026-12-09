@@ -41,7 +41,7 @@ Output is sent after a header that says how many bytes it is.
 | `WORKER <K>` | worker → server | first message, K = how many jobs at once |
 | `ASSIGN <id> <timeout> <command>` | server → worker | run this job |
 | `KILL <id>` | server → worker | kill the job's process group (cancel) |
-| `REPORT <id> <state> <bytes>` + bytes | worker → server | result, then the captured stdout and stderr |
+| `REPORT <id> <bytes> <state>` + bytes | worker → server | output size and result, then the captured stdout and stderr |
 
 How `fetch` knows where the output ends: from the byte count. The client
 reads exactly that many bytes after `OK <bytes>` and prints them as they are,
