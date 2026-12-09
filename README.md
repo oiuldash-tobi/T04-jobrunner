@@ -1,34 +1,69 @@
 # T04 Job Runner
 
-Учебный проект команды **T04** по курсу SOC 3010 Operating Systems, Inha University in Tashkent. Лидер команды — **Olloer**.
+SOC 3010 Operating Systems term project, team T04 (Inha University in Tashkent, Fall 2026).
 
-| Компонент | Владелец |
+A job runner written in C for Linux. You send a shell command to the server
+with the client, the server puts it in a queue and gives it to a worker,
+usually on another computer. The worker runs it, keeps its output and kills it
+if it takes longer than its timeout. The server writes everything to
+`jobs.log`, so after a crash and restart it still knows about every job.
+
+## Team
+
+Team leader: Olloer
+
+| Component | Owner |
 | --- | --- |
-| Client & Protocol | Laziza |
-| CPU Scheduler | Abdurahmon |
-| Worker & Limits | Olloer |
-| Jobs & Recovery | Kobuljon |
-| Operations & Report | Gayrat Usmonov |
-| Testing & QA | Azizbek |
+| Protocol and client | Laziza |
+| Scheduler and policy | Abdurahmon Muxtorov |
+| Worker and limits | Olloer |
+| Durability and recovery | Kobuljon |
+| Operations and report | Gayrat Usmanov |
+| Testing and load | Azizbek |
 
-Laziza отвечает за серверный TCP-вход, обслуживание соединений и обработку сообщений. Olloer координирует интеграцию `server.c`. Запуск серверного процесса и завершение по `SIGTERM` требуют назначения исполнителя в отдельном Issue.
+## Build
 
-## Сборка на Ubuntu
-
-На Ubuntu 22.04 или 24.04 достаточно пакета `build-essential`. В корне репозитория:
+You need Ubuntu 22.04 or 24.04 with `build-essential`.
 
 ```sh
-make
-make clean
+make          # builds server, worker and client
+make test     # builds and runs the scheduler tests
+make clean    # deletes what make built
 ```
 
-`make` создаёт `server`, `worker` и `client` в корне. Текущие программы — заглушки. При запуске они сообщают об отсутствии реализации и завершаются с ошибкой. `make clean` удаляет эти три файла.
+`src/journal.h` is the file we got from the course. Don't change it.
 
-Официальный `journal.h` участники получают через eClass и помещают в `src/journal.h` без изменений. Заголовок нужен для работы над восстановлением и исключён из публичного Git. Сборка каркаса работает без него.
+To try a different scheduling setting, rebuild with `-B`:
 
-## Работа команды
+```sh
+make -B POLICY=FIFO        # FIFO instead of priority
+make -B AGING=0            # priority without aging
+make -B AGING_INTERVAL=5   # +1 priority every 5 seconds of waiting
+```
 
-- [Порядок работы с ветками и PR](CONTRIBUTING.md)
-- [Архитектура и границы компонентов](docs/architecture.md)
-- [Контракт командной строки и согласование TCP-протокола](docs/protocol.md)
-- [План проверок](tests/README.md)
+`make zip` packs the last commit into `T04-jobrunner.zip` for the eClass upload.
+
+## Run
+
+```sh
+./server 5000
+./worker <server-ip> 5000 [K]
+./client <server-ip> 5000 submit "echo hello" 10 [priority]
+./client <server-ip> 5000 status T04-1
+./client <server-ip> 5000 cancel T04-1
+./client <server-ip> 5000 fetch  T04-1
+```
+
+The server creates `jobs.log` and `out/` in the folder you start it from.
+They are not in git.
+
+## Folders
+
+- `src/` - the code
+- `tests/` - tests and load scripts
+- `docs/` - protocol, architecture, report sources
+- `docs/notes/` - our own work notes
+- `report.pdf` - the final report
+
+More: [CONTRIBUTING.md](CONTRIBUTING.md), [docs/architecture.md](docs/architecture.md),
+[docs/protocol.md](docs/protocol.md), [tests/README.md](tests/README.md)

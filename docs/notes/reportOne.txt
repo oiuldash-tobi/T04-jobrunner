@@ -1,0 +1,35 @@
+Scheduler Work Report
+
+I worked on the cpu-scheduler branch of the T04-jobrunner project. The scheduler implementation was kept to three files: src/scheduler.h, src/scheduler.c, and tests/test_scheduler.c. I did not edit src/server.c, the Makefile, the shared jobrunner.h file, or other teammates' files. No server integration or journal/recovery implementation was added because those interfaces are not yet available.
+
+The new scheduler header defines two selectable policies. Priority with aging is the default. FIFO can be selected at compile time, and aging can also be disabled at compile time. Aging adds one point to a queued job's effective priority for each complete three seconds since its queued_at time. A clock value earlier than queued_at does not add a bonus. With priority scheduling, the scheduler prefers higher effective priority; ties are broken by shorter timeout, earlier queue time, then lower numeric submission sequence. FIFO ignores priority and timeout and selects the earliest queued job, using the lower sequence to break equal-time ties. Valid submitted timeouts are at least 1; if an invalid zero appears, the scheduler safely compares it as an unsigned value, so it sorts before positive timeouts in a tie.
+
+The existing jobrunner.h already defines the job-state enum, so the scheduler reuses it instead of creating a second state enum. Because the project does not yet define scheduler-facing Job or Worker structures, scheduler.h provides temporary adapters. Job records contain a string ID, numeric submission sequence, state, unsigned priority and timeout_seconds, original queued_at time, and assigned worker. Worker records contain a connected flag, active job count, and maximum slot count. A worker with a non-positive slot limit is treated as having one slot. Effective priority is computed in long, and a base priority above 9 is clamped to 9.
+
+The scheduler scans the supplied job array directly; it does not create another queue, sorted list, or heap. It skips jobs that are not QUEUED and chooses the first connected worker with an available slot. Dispatch changes job state only by calling the external set_state function, which is expected to journal the change before updating state. The scheduler itself does not acquire locks: its caller must hold the job-table lock during dispatch. A send callback reports success or failure. If sending fails, the scheduler marks that worker disconnected, clears its active count, and returns that failed job to QUEUED through set_state without changing queued_at. The durability owner is responsible for other running jobs assigned to the disconnected worker. The header includes an example of how server.c can call the dispatcher after the other server and job-table APIs are agreed.
+
+The standalone test program provides mock state-transition and worker-send functions. Its assertions cover effective-priority aging boundaries, clock skew, priority ordering and tie-breakers, the 18-second aging overtake case, FIFO ordering, ignored cancelled/running/completed jobs, empty inputs, worker selection and capacity, preserving queued_at when requeuing, and recovering from a failed send. These tests exercise scheduler behavior only; they do not test a real server, journal file, or actual crash recovery.
+
+Validation:
+- GCC compiled the tests with -std=c11 -Wall -Wextra -Werror -pthread.
+- The test program passed with the default priority-and-aging policy.
+- The test program passed with ACTIVE_POLICY set to POLICY_FIFO.
+- The test program passed with AGING_ENABLED set to 0.
+- WSL was not installed, so these runs used GCC from a user-profile MSYS2 installation on Windows. The source files themselves use standard C and POSIX-compatible interfaces.
+- Valgrind and the full server build were not run. There is no Makefile test target yet, and server integration remains pending the agreed shared interfaces.
+
+The changes were committed on cpu-scheduler as 4e32204, "feat(scheduler): add priority-aging scheduler module". The working tree was clean after the commit. The commit was not pushed.
+
+Follow-up work:
+
+I fetched the remote and reviewed origin/main before integrating further. It still has only the initial project skeleton: server.c prints "server: not implemented", and there is no real job table, worker list, or set_state() implementation to adapt to. For that reason I left server.c, jobrunner.h, and the Makefile untouched, so the other owners can define those shared interfaces.
+
+I updated only scheduler.h, scheduler.c, and tests/test_scheduler.c to match the server's planned types: string IDs, a numeric sequence used for final tie-breaking, unsigned int priority and timeout_seconds, and long effective priority with the base clamped to 9. I added a configurable dispatch log callback; when none is supplied, successful dispatches print the requested trace to stdout. I also expanded the tests to check the numeric tie-breaker against IDs such as T12-9 and T12-10, priority clamping, worker selection, and dispatch logging.
+
+I added docs/scheduler-integration.md to explain the temporary structures, callback signatures, locking contract, dispatch hook points, journal/replay expectations, and a Makefile example. The disconnect hook is documented as dispatch-only; requeuing that worker's other jobs remains the durability owner's responsibility.
+
+For this follow-up, GCC compiled and ran the test program with -Wall -Wextra -pthread under all three configurations: default, ACTIVE_POLICY=POLICY_FIFO, and AGING_ENABLED=0. All passed. WSL is unavailable, so Valgrind was not run. The changes were committed separately as dc91da7 (scheduler types, dispatch trace, and tests) and 262a379 (integration guide); they have not been pushed. The existing untracked reportOne.txt was left out of those commits.
+
+Push preparation:
+
+I ran make and make clean successfully. These existing Makefile targets build and remove only the scaffold server, worker, and client programs; the Makefile was intentionally not changed because server.c is still a stub. I also reran the standalone scheduler tests after those commits. The default, FIFO, and aging-disabled configurations all passed with GCC using -Wall -Wextra -pthread. I left generated build and test binaries out of the repository. The report is being added as a separate requested project file; no commits have been pushed.
