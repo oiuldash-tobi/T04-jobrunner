@@ -1,4 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
+#include <errno.h>
+#include <limits.h>
 #include <netdb.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,6 +9,20 @@
 #include <unistd.h>
 
 #include "protocol.h"
+
+static int parse_uint(const char *str, unsigned int *out) {
+    if (str == NULL || *str == '\0' || *str == '-' || *str == '+')
+        return -1;
+
+    errno = 0;
+    char *end = NULL;
+    unsigned long val = strtoul(str, &end, 10);
+    if (errno != 0 || end == str || *end != '\0' || val > UINT_MAX)
+        return -1;
+
+    *out = (unsigned int)val;
+    return 0;
+}
 
 static int connect_server(const char *host, const char *port) {
     struct addrinfo hints, *res, *rp;
@@ -41,21 +57,55 @@ int main(int argc, char *argv[]) {
     char req[PROTO_MAX_LINE];
 
     if (strcmp(verb, "submit") == 0) {
-        if (argc < 6) return 1;
-        const char *cmd = argv[4];
-        int timeout = atoi(argv[5]);
-        int priority = (argc >= 7) ? atoi(argv[6]) : 0;
-        if (snprintf(req, sizeof(req), "SUBMIT %d %d %s\n", timeout, priority, cmd) >= (int)sizeof(req))
+        if (argc < 6 || argc > 7) {
+            fprintf(stderr, "usage: %s <host> <port> submit <command> <timeout> [priority]\n", argv[0]);
             return 1;
+        }
+        const char *cmd = argv[4];
+        if (*cmd == '\0' || strchr(cmd, '\n') != NULL || strchr(cmd, '\r') != NULL) {
+            fprintf(stderr, "client: invalid command\n");
+            return 1;
+        }
+
+        unsigned int timeout = 0;
+        if (parse_uint(argv[5], &timeout) < 0 || timeout == 0) {
+            fprintf(stderr, "client: invalid timeout '%s'\n", argv[5]);
+            return 1;
+        }
+
+        unsigned int priority = 0;
+        if (argc == 7) {
+            if (parse_uint(argv[6], &priority) < 0 || priority > 9) {
+                fprintf(stderr, "client: invalid priority '%s' (expected 0..9)\n", argv[6]);
+                return 1;
+            }
+        }
+
+        if (snprintf(req, sizeof(req), "SUBMIT %u %u %s\n", timeout, priority, cmd) >= (int)sizeof(req)) {
+            fprintf(stderr, "client: request too long\n");
+            return 1;
+        }
     } else if (strcmp(verb, "status") == 0) {
-        if (argc < 5) return 1;
-        snprintf(req, sizeof(req), "STATUS %s\n", argv[4]);
+        if (argc != 5) {
+            fprintf(stderr, "usage: %s <host> <port> status <id>\n", argv[0]);
+            return 1;
+        }
+        if (snprintf(req, sizeof(req), "STATUS %s\n", argv[4]) >= (int)sizeof(req))
+            return 1;
     } else if (strcmp(verb, "cancel") == 0) {
-        if (argc < 5) return 1;
-        snprintf(req, sizeof(req), "CANCEL %s\n", argv[4]);
+        if (argc != 5) {
+            fprintf(stderr, "usage: %s <host> <port> cancel <id>\n", argv[0]);
+            return 1;
+        }
+        if (snprintf(req, sizeof(req), "CANCEL %s\n", argv[4]) >= (int)sizeof(req))
+            return 1;
     } else if (strcmp(verb, "fetch") == 0) {
-        if (argc < 5) return 1;
-        snprintf(req, sizeof(req), "FETCH %s\n", argv[4]);
+        if (argc != 5) {
+            fprintf(stderr, "usage: %s <host> <port> fetch <id>\n", argv[0]);
+            return 1;
+        }
+        if (snprintf(req, sizeof(req), "FETCH %s\n", argv[4]) >= (int)sizeof(req))
+            return 1;
     } else {
         fprintf(stderr, "client: unknown verb '%s'\n", verb);
         return 1;
