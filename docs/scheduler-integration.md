@@ -5,6 +5,23 @@ table, worker, and journal owners. The current server is still a stub. Shared
 job and worker types are defined by `jobs.h`; this document does not require
 changes to server or journal files.
 
+## Report Section 3 Ready Text
+
+"Our server uses a non-preemptive Priority-with-Aging scheduling policy (priorities 0–9, breaking ties by shortest timeout) where each waiting job's effective priority increases by 1 every 3 seconds (`eff = base + waited / 3`) to prevent low-priority starvation. Whenever a worker has a free slot (`active_jobs < max_slots`), the dispatcher selects the highest-effective-priority `QUEUED` job in O(N) time and falls back to FIFO when compiled with `-DACTIVE_POLICY=POLICY_FIFO`."
+
+Pure priority scheduling starves a priority-0 job if continuous priority-9
+arrivals keep higher-priority work available. The 3-second aging increment
+raises the old job's effective priority until it reaches or exceeds the newly
+submitted high-priority work.
+
+### Live dispatch trace placeholder
+
+```text
+# Paste a live trace here after draft-main submit handles a multi-word command.
+# Each line should include:
+# server: job <id> sent to worker <w> (base=<b> eff=<e> timeout=<t> waited=<s>s)
+```
+
 ## Fields the server tables must provide
 
 The central job table is a single array scanned by `pick_next_job()`. Each job

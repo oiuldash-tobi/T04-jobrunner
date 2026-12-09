@@ -300,6 +300,82 @@ static void test_requeue_preserves_aging(void)
 #endif
 }
 
+static void test_aging_crossover_at_19_seconds(void)
+{
+    Job old_job = make_job("T12-OLD", 1UL, JOB_QUEUED, 0U, 30U, 0);
+    Job fresh_job = make_job("T12-FRESH", 2UL, JOB_QUEUED, 5U, 30U, 18);
+
+#if AGING_ENABLED
+    assert(sched_effective_priority(&old_job, 19) == 6L);
+    assert(sched_effective_priority(&fresh_job, 19) == 5L);
+#endif
+#if ACTIVE_POLICY == POLICY_PRIORITY && AGING_ENABLED
+    Job jobs[] = {old_job, fresh_job};
+    assert(pick_next_job(jobs, 2U, 19) == 0);
+#endif
+#if !AGING_ENABLED
+    (void)old_job;
+    (void)fresh_job;
+#endif
+}
+
+static void test_multislot_worker_capacity(void)
+{
+    Worker worker = {true, 0, 2};
+    Job jobs[] = {
+        make_job("T12-1", 1UL, JOB_QUEUED, 5U, 10U, 0),
+        make_job("T12-2", 2UL, JOB_QUEUED, 4U, 10U, 1),
+        make_job("T12-3", 3UL, JOB_QUEUED, 3U, 10U, 2)
+    };
+
+    reset_mocks();
+    assert(dispatch(jobs, 3U, &worker, 1U, 10) == 2);
+    assert(worker.active_jobs == 2);
+    assert(worker.active_jobs <= worker.max_slots);
+    assert(jobs[0].state == JOB_RUNNING);
+    assert(jobs[1].state == JOB_RUNNING);
+    assert(jobs[2].state == JOB_QUEUED);
+    assert(sends == 2);
+    assert(log_calls == 2);
+
+    worker.active_jobs = 1;
+    reset_mocks();
+    assert(dispatch(jobs, 3U, &worker, 1U, 11) == 1);
+    assert(worker.active_jobs == 2);
+    assert(jobs[2].state == JOB_RUNNING);
+    assert(jobs[2].worker == &worker);
+    assert(sends == 1);
+}
+
+static void test_failed_send_with_existing_running_job(void)
+{
+    Worker worker = {true, 1, 2};
+    Job jobs[] = {
+        make_job("T12-RUNNING", 1UL, JOB_RUNNING, 4U, 30U, 10),
+        make_job("T12-QUEUED", 2UL, JOB_QUEUED, 4U, 30U, 11)
+    };
+    time_t running_queued_at = jobs[0].queued_at;
+    time_t queued_queued_at = jobs[1].queued_at;
+
+    jobs[0].worker = &worker;
+    reset_mocks();
+    send_failures_remaining = 1;
+    assert(dispatch(jobs, 2U, &worker, 1U, 20) == 0);
+    assert(!worker.connected);
+    assert(worker.active_jobs == 0);
+    assert(worker.active_jobs >= 0);
+    assert(jobs[0].state == JOB_QUEUED);
+    assert(jobs[0].worker == NULL);
+    assert(jobs[1].state == JOB_QUEUED);
+    assert(jobs[1].worker == NULL);
+    assert(jobs[0].queued_at == running_queued_at);
+    assert(jobs[1].queued_at == queued_queued_at);
+    assert(state_changes == 3);
+    assert(send_attempts == 1U);
+    assert(sends == 0);
+    assert(log_calls == 0);
+}
+
 static void test_send_failure_disconnects_and_requeues(void)
 {
     Worker workers[] = {
@@ -402,6 +478,9 @@ int main(void)
     test_worker_selection_and_dispatch();
     test_fifo_oldest_and_sequence_tie();
     test_requeue_preserves_aging();
+    test_aging_crossover_at_19_seconds();
+    test_multislot_worker_capacity();
+    test_failed_send_with_existing_running_job();
     test_send_failure_disconnects_and_requeues();
     test_send_failure_with_no_other_worker();
     test_requeue_failure_does_not_stop_dispatch();
