@@ -1,0 +1,17 @@
+@page { size: A4; margin: 16mm 16mm 16mm 16mm; }
+body { font-family: "Liberation Serif", "Times New Roman", serif; font-size: 11pt;
+       line-height: 1.32; color: #111; max-width: none; margin: 0; padding: 0; }
+header#title-block-header { margin-bottom: 8pt; border-bottom: 1px solid #999; }
+h1.title { font-family: "Liberation Sans", Arial, sans-serif; font-size: 17pt; margin: 0 0 2pt; }
+p.subtitle { font-size: 10.5pt; margin: 0 0 6pt; color: #444; }
+h1 { font-family: "Liberation Sans", Arial, sans-serif; font-size: 13pt;
+     margin: 12pt 0 4pt; color: #1d2a44; break-after: avoid; }
+p { margin: 0 0 5pt; }
+figure { margin: 4pt 0 6pt; text-align: center; }
+figure img { width: 100%; }
+figcaption { font-size: 9.5pt; color: #444; }
+table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 4pt 0 6pt; }
+th, td { border: 1px solid #bbb; padding: 2pt 5pt; text-align: left; vertical-align: top; }
+th { background: #eef1f6; }
+code { font-family: "Liberation Mono", monospace; font-size: 9.3pt; }
+pre { font-size: 8.8pt; background: #f6f6f6; padding: 4pt; white-space: pre-wrap; }
