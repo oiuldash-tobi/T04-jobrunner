@@ -181,13 +181,15 @@ static void worker_stream(struct connection *peer, FILE *in, unsigned long k)
         Job *job = jobs_find(&table,id);
         bool error = false;
         if (job && job->worker == w && w->active_jobs > 0) {
-            if (jobs_complete(&table,id,&r,output,bytes) == 0) {
+            enum jobs_report_result result = jobs_complete(&table,id,&r,output,bytes);
+            if (result == JOBS_REPORT_SAVED ||
+                result == JOBS_REPORT_LATE_SAVED_AFTER_CANCEL) {
                 char status[128];
                 if (!jobs_format_status(&table,id,status,sizeof(status)))
                     event("server: job finished %s\n", status);
                 w->active_jobs--;
                 dispatch();
-            } else error = true;
+            } else if (result == JOBS_REPORT_ERROR) error = true;
         }
         pthread_mutex_unlock(&lock);
         if (error) break;
