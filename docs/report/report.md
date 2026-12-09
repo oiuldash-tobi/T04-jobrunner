@@ -1,13 +1,15 @@
 ---
-title: "T04 Job Runner"
-subtitle: "SOC 3010 Operating Systems, Fall 2026, team T04"
+title: "T04 Job Runner: Term Project Report"
+subtitle: "SOC 3010 Operating Systems, Fall 2026"
+author: "Team T04: Olloer, Laziza, Abdurahmon Muxtorov, Kobuljon, Gayrat Usmanov, Azizbek"
+date: "December 2026"
 ---
 
 <!-- source of report.pdf, build it with: make report (max 4 pages) -->
 
 # 1. Design
 
-![Client, server and worker](design.svg)
+![Figure 1. The three programs on two laptops](design.svg)
 
 The server runs on one laptop and the worker on another. We find each
 laptop's address with `ip a` and start the worker with the server's address
