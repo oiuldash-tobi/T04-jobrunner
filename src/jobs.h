@@ -48,6 +48,14 @@ typedef struct JobTable {
     int journal_fd;
 } JobTable;
 
+/*
+ * Accepted reports that release a worker slot:
+ * JOBS_REPORT_SAVED and JOBS_REPORT_LATE_SAVED_AFTER_CANCEL.
+ * JOBS_REPORT_ERROR, JOBS_REPORT_DUPLICATE and
+ * JOBS_REPORT_UNKNOWN_JOB do not release a worker slot.
+ */
+
+
 enum jobs_report_result {
     JOBS_REPORT_ERROR = -1,
     JOBS_REPORT_SAVED = 0,
