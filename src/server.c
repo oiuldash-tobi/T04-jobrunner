@@ -38,6 +38,8 @@ static char messages[LOG_SLOTS][LOG_LINE];
 static size_t head, queued;
 static bool log_closed;
 static atomic_ulong dropped_events;
+/* Retain evidence of every lost event even after a warning is attempted. */
+static atomic_bool log_loss;
 static pthread_mutex_t log_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t log_ready = PTHREAD_COND_INITIALIZER;
 
@@ -53,6 +55,7 @@ static void event(const char *format, ...)
         pthread_cond_signal(&log_ready);
     } else {
         atomic_fetch_add(&dropped_events, 1);
+        atomic_store(&log_loss, true);
     }
     pthread_mutex_unlock(&log_lock);
 }
@@ -372,7 +375,9 @@ int main(int argc, char **argv)
         deadline.tv_nsec -= 1000000000;
     }
     /* Connections and journal are already closed. Bound the final log drain. */
-    if (pthread_clockjoin_np(logger, NULL, CLOCK_MONOTONIC, &deadline))
-        _exit(0);
-    return 0;
+    if (pthread_clockjoin_np(logger, NULL, CLOCK_MONOTONIC, &deadline)) {
+        /* Undelivered log lines are reflected in the process exit status. */
+        _exit(2);
+    }
+    return atomic_load(&log_loss) ? 2 : 0;
 }
