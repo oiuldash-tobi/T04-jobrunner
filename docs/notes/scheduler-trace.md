@@ -1,4 +1,4 @@
-﻿# Scheduler trace (real run, Ubuntu 24.04, 2026-12-09)
+# Scheduler trace (real run, Ubuntu 24.04, 2026-12-09)
 
 Branches merged for the run: cpu-scheduler, jobs-recovery, operations-report,
 client-protocol, worker-limits, server-integration. One worker, K = 1.
