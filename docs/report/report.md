@@ -25,6 +25,26 @@ changes in the same order they happened. Finished output is saved in
 `out/<id>.out`. Log lines go through a separate logger thread so a slow
 terminal never holds the lock.
 
+**Two-machine run.** On 12 December we ran `draft-main` (`6715394`) on two
+laptops on the same network. The server and client ran on Abdurahmon's laptop
+(`U2410154`), the worker on Olloer's laptop (`DESKTOP-OU5BA2D`). Both use
+Ubuntu in WSL, so the worker reached the server through the server laptop's
+address `192.168.16.152`. A job crossed the two machines, and so did a
+`kill -9` of the server in the middle of a job:
+
+```
+worker laptop:  worker: connected to 192.168.16.152:5000, K=1
+server laptop:  server: job T04-1 sent to worker 0 (... waited=368s)
+                server: job finished T04-1 DONE 0
+                $ ./client 127.0.0.1 5000 fetch T04-1
+                hello from worker
+                (T04-2 RUNNING, server killed with kill -9, restarted)
+                server: job T04-2 sent to worker 0 (... waited=152s)
+                server: job finished T04-2 DONE 0
+```
+
+The full terminal output of both laptops is in `docs/report/logs/two-machines/`.
+
 # 2. Protocol
 
 Every message is one line ending with `\n`. We read in a loop until the `\n`,
