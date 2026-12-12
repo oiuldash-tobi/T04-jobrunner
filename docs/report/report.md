@@ -7,7 +7,7 @@ date: "December 2026"
 
 <!-- source of report.pdf, build it with: make report (max 4 pages) -->
 
-# 1. Design
+# 1. Design in one diagram
 
 ![Figure 1. The three programs on two laptops](design.svg)
 
@@ -45,7 +45,7 @@ server laptop:  server: job T04-1 sent to worker 0 (... waited=368s)
 
 The full terminal output of both laptops is in `docs/report/logs/two-machines/`.
 
-# 2. Protocol
+# 2. The protocol
 
 Every message is one line ending with `\n`. We read in a loop until the `\n`,
 because one `write` on one side is not always one `read` on the other.
@@ -59,10 +59,13 @@ Output is sent after a header that says how many bytes it is.
 | `FETCH <id>` | client → server | `OK <bytes>` and then the bytes, or `NOT FINISHED` |
 | unknown id | server → client | `<id> UNKNOWN` (client exits 2) |
 | bad request | server → client | `ERR <reason>` |
-| `WORKER <K>` | worker → server | first message, K = how many jobs at once |
-| `ASSIGN <id> <timeout> <command>` | server → worker | run this job |
-| `KILL <id>` | server → worker | kill the job's process group (cancel) |
-| `REPORT <id> <bytes> <state>` + bytes | worker → server | output size and result, then the captured stdout and stderr |
+| `WORKER <K>` | worker → server | no reply. First line on the connection; K = how many jobs it can run at once |
+| `ASSIGN <id> <timeout> <command>` | server → worker | no reply. The worker runs the job and later sends one `REPORT` for it |
+| `KILL <id>` | server → worker | no reply. The worker kills the job's process group, then sends `REPORT <id> <bytes> CANCELLED` |
+| `REPORT <id> <bytes> <state>` + bytes | worker → server | no reply. Exactly `<bytes>` bytes of stdout and stderr follow the line |
+
+On the worker connection a line that does not parse makes the other side
+close the connection.
 
 How `fetch` knows where the output ends: from the byte count. The client
 reads exactly that many bytes after `OK <bytes>` and prints them as they are,
@@ -70,13 +73,12 @@ so output with many lines or without a last newline still comes out the same.
 If the job has not finished, the client prints `<id> NOT FINISHED` on stderr
 and exits 1.
 
-# 3. Policy and trace
+# 3. The policy and a trace that proves it
 
-We use priority with aging. A job's priority is what was submitted (0-9,
-default 0) plus 1 for every 3 seconds it has waited, so low priority jobs
-don't wait forever. If two jobs are equal, the shorter timeout goes first,
-then the one that came first. A job goes to the first worker in the list that
-has a free slot.
+The server adds one point to each job's submitted priority (0-9) for every
+3 seconds it has waited. It sends the job with the highest effective priority
+to the first worker with a free slot, and breaks ties by shorter timeout and
+then earlier submission.
 
 Real run (Ubuntu 24.04, one worker, K = 1). `T04-5` (`sleep 25`) is running.
 `T04-6` (priority 0) is submitted 1 s later, `T04-7` (priority 5) 19 s after
@@ -92,7 +94,7 @@ The old priority 0 job waited 24 s, so it got +8 and went before the newer
 priority 5 job (6). Without aging, `T04-6` would wait behind every higher
 priority job that keeps arriving.
 
-# 4. Journal
+# 4. Part 2: the journal
 
 Two kinds of lines, one per change:
 
@@ -101,7 +103,10 @@ SUBMIT <id> <submit time> <timeout> <priority> <command>
 STATE <id> RUNNING | QUEUED | DONE <code> | KILLED TIMEOUT | KILLED SIGNAL <n> | CANCELLED
 ```
 
-`STATE QUEUED` is written when a worker goes away while it runs a job, so
+When a worker reports, the server first writes the output to `out/<id>.out`
+(through a temp file, `fsync`, then `rename`), and only after that appends
+the `DONE` or `KILLED` line, so a journal line never points to missing
+output. `STATE QUEUED` is written when a worker goes away while it runs a job, so
 the job is put back in the queue. We keep the submit time so a job that goes
 back to the queue keeps its waiting time for aging.
 
@@ -113,13 +118,21 @@ At restart the server does this, in order:
 4. opens the journal for appending (a half-written last line is cut off)
 5. starts listening for clients and workers
 
-This is from our row 13 run, where we killed the server with `kill -9`
-while B (`T04-2`) was running and C (`T04-3`) was waiting:
+Our row 13 run (12 December, `draft-main` `6715394`). A finished, B was
+running and C was waiting when we killed the server with `kill -9`:
 
 ```
-SUBMIT T04-2 1796831493 20 0 sleep 4
+$C status T04-1  ->  T04-1 DONE 0       $C fetch T04-1  ->  a
+$C status T04-2  ->  T04-2 DONE 0       $C fetch T04-3  ->  c
+$C status T04-3  ->  T04-3 DONE 0       $C submit "echo d" 10  ->  T04-4
+```
+
+The journal shows B running twice, once before and once after the restart:
+
+```
+SUBMIT T04-2 1797097040 20 0 sleep 4
 STATE T04-2 RUNNING
-SUBMIT T04-3 1796831493 10 0 echo c
+SUBMIT T04-3 1797097040 10 0 echo c
                                     <- kill -9, then restart
 STATE T04-3 RUNNING
 STATE T04-3 DONE 0
@@ -127,8 +140,9 @@ STATE T04-2 RUNNING                 <- B runs again from the start
 STATE T04-2 DONE 0
 ```
 
-After the restart C ran first, because both were waiting and C has the
-shorter timeout.
+C ran first after the restart because both were waiting and C has the
+shorter timeout. The full client output, journal and server log are in
+`docs/report/logs/row13/`.
 
 We write first and answer after: the `SUBMIT` line is on disk (`fsync`)
 before the client gets the id, so a job whose id was printed survives
@@ -139,7 +153,7 @@ A command that must not run twice: `B` above ran twice. That is fine for
 `sleep 4`, but `echo line >> file.txt` would add its line twice, because the
 first run already changed the file before the server died.
 
-# 5. A real failure
+# 5. One real failure
 
 Cancel killed the worker. On 9 December we ran `submit "sleep 30" 60` and
 then `cancel`. The client printed `T04-1 CANCELLED`, but right after that the
@@ -169,7 +183,7 @@ later, and a new `echo after` job ends `DONE 0`. The server log now has
 `job finished T04-1 CANCELLED`. The full strace and both server logs are in
 `docs/report/logs/` with their checksums.
 
-# 6. Who did what
+# 6. Who owns what
 
 Team leader: Olloer Iuldashaliev.
 
