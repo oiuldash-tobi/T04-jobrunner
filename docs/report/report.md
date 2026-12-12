@@ -166,7 +166,7 @@ did, we ran it under `strace -f -tt` (worker pid 920, job group 925):
 16:58:57.631595 kill(-925, SIGKILL) = 0
 16:58:57.634390 sendto(3, "REPORT T04-1 0 CANCELLED\n", 25, MSG_NOSIGNAL, NULL, 0) = 25
 16:58:57.640500 recvfrom(3, "", 8192, 0, NULL, NULL) = 0
-16:58:57.641239 exit_group(1) = ?
+16:58:57.641239 exit_group(1)     = ?
 ```
 
 The worker did its part: it killed the whole process group and sent its
