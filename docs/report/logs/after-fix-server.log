@@ -1,0 +1,12 @@
+server: listening on port 23456
+server: client connected (connection 0)
+server: client connected (connection 1)
+server: job T04-1 accepted
+server: job T04-1 sent to worker 0 (base=0 eff=0 timeout=60 waited=0s)
+server: client connected (connection 1)
+server: job finished T04-1 CANCELLED
+server: client connected (connection 1)
+server: job T04-2 accepted
+server: job T04-2 sent to worker 0 (base=0 eff=0 timeout=10 waited=0s)
+server: job finished T04-2 DONE 0
+server: client connected (connection 1)

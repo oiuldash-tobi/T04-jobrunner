@@ -109,8 +109,33 @@ first run already changed the file before the server died.
 
 # 5. A real failure
 
-TODO: one real bug from our work with our own log lines, how we found it and
-what we changed (commit). We collect them in `docs/report/failures.md`.
+Cancel killed the worker. On 9 December we ran `submit "sleep 30" 60` and
+then `cancel`. The client printed `T04-1 CANCELLED`, but right after that the
+worker process was gone and no new job could run. The server log just stopped
+after the job was sent, with no `job finished` line. To see what the worker
+did, we ran it under `strace -f -tt` (worker pid 920, job group 925):
+
+```
+16:58:57.630890 recvfrom(3, "KILL T04-1\n", 8192, 0, NULL, NULL) = 11
+16:58:57.631595 kill(-925, SIGKILL) = 0
+16:58:57.634390 sendto(3, "REPORT T04-1 0 CANCELLED\n", 25, MSG_NOSIGNAL, NULL, 0) = 25
+16:58:57.640500 recvfrom(3, "", 8192, 0, NULL, NULL) = 0
+16:58:57.641239 exit_group(1) = ?
+```
+
+The worker did its part: it killed the whole process group and sent its
+`REPORT`. Then `recvfrom` returned 0, which means the server closed the
+connection, so the worker exited. The bug was in the server. The job was
+already `CANCELLED` in the table, so saving this report returned "late report
+after cancel", and the server treated any non-zero result as an error and
+dropped the worker.
+
+Fix (commit `2ecf913`): the server accepts a report that comes after a
+cancel, keeps the job `CANCELLED` and keeps the worker connected. After the
+fix the same steps give `T04-1 CANCELLED`, the worker is still alive 3 s
+later, and a new `echo after` job ends `DONE 0`. The server log now has
+`job finished T04-1 CANCELLED`. The full strace and both server logs are in
+`docs/report/logs/` with their checksums.
 
 # 6. Who did what
 
