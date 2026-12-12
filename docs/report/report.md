@@ -38,6 +38,7 @@ Output is sent after a header that says how many bytes it is.
 | `CANCEL <id>` | client → server | `<id> CANCELLED` or `<id> ALREADY FINISHED` |
 | `FETCH <id>` | client → server | `OK <bytes>` and then the bytes, or `NOT FINISHED` |
 | unknown id | server → client | `<id> UNKNOWN` (client exits 2) |
+| bad request | server → client | `ERR <reason>` |
 | `WORKER <K>` | worker → server | first message, K = how many jobs at once |
 | `ASSIGN <id> <timeout> <command>` | server → worker | run this job |
 | `KILL <id>` | server → worker | kill the job's process group (cancel) |
@@ -77,26 +78,37 @@ Two kinds of lines, one per change:
 
 ```
 SUBMIT <id> <submit time> <timeout> <priority> <command>
-STATE <id> RUNNING | DONE <code> | KILLED TIMEOUT | KILLED SIGNAL <n> | CANCELLED
+STATE <id> RUNNING | QUEUED | DONE <code> | KILLED TIMEOUT | KILLED SIGNAL <n> | CANCELLED
 ```
 
-We keep the submit time so a job that goes back to the queue after a restart
-keeps its waiting time for aging.
+`STATE QUEUED` is written when a worker goes away while it runs a job, so
+the job is put back in the queue. We keep the submit time so a job that goes
+back to the queue keeps its waiting time for aging.
 
-At restart, in order: read `jobs.log` line by line and rebuild the table
-without writing anything; jobs still `RUNNING` go back to `QUEUED` (only in
-memory); the next id continues after the highest one; open the journal for
-appending (a torn last line is cut off); then start listening. From our
-row 13 run, after `kill -9` of the server:
+At restart the server does this, in order:
+
+1. reads `jobs.log` line by line and rebuilds the job table (it writes nothing while doing this)
+2. puts jobs that were still `RUNNING` back to `QUEUED`, only in memory
+3. continues the ids after the highest one it saw
+4. opens the journal for appending (a half-written last line is cut off)
+5. starts listening for clients and workers
+
+This is from our row 13 run, where we killed the server with `kill -9`
+while B (`T04-2`) was running and C (`T04-3`) was waiting:
 
 ```
 SUBMIT T04-2 1796831493 20 0 sleep 4
-STATE T04-2 RUNNING            <- server killed here
-STATE T04-3 RUNNING            <- after restart
+STATE T04-2 RUNNING
+SUBMIT T04-3 1796831493 10 0 echo c
+                                    <- kill -9, then restart
+STATE T04-3 RUNNING
 STATE T04-3 DONE 0
-STATE T04-2 RUNNING            <- B runs again from the start
+STATE T04-2 RUNNING                 <- B runs again from the start
 STATE T04-2 DONE 0
 ```
+
+After the restart C ran first, because both were waiting and C has the
+shorter timeout.
 
 We write first and answer after: the `SUBMIT` line is on disk (`fsync`)
 before the client gets the id, so a job whose id was printed survives
