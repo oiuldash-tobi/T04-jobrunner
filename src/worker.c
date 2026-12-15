@@ -172,6 +172,13 @@ static int run_job(struct worker *w, const char *id, unsigned int timeout,
     job->next = w->jobs;
     w->jobs = job;
     w->count++;
+    int log_fd = open("/dev/tty", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (log_fd >= 0) {
+        dprintf(log_fd,
+                "worker: job %s started (PID=%ld, slots=%u/%u)\n",
+                job->id, (long)job->pid, w->count, w->capacity);
+        close(log_fd);
+    }
     return 0;
 
 fail_pipe:
@@ -269,6 +276,14 @@ static int prepare_report(struct job *job)
     if (len < 0)
         return -1;
     job->header_size = (size_t)len;
+
+    int log_fd = open("/dev/tty", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (log_fd >= 0) {
+        dprintf(log_fd,
+                "worker: job %s finished (%s, output=%zu bytes)\n",
+                job->id, state, job->size);
+        close(log_fd);
+    }
     return 0;
 }
 
