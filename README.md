@@ -73,10 +73,31 @@ nc -vz 192.168.16.152 5000      # should say "succeeded"
 ./worker 192.168.16.152 5000 1
 ```
 
-Clients can run on either laptop. With WSL2 in NAT mode, `ip a` inside WSL
-shows a 172.x address that the other laptop can't reach. Either turn on
-mirrored networking (`networkingMode=mirrored` in `.wslconfig`, then
-`wsl --shutdown`) or forward port 5000 from Windows into WSL.
+Clients can run on either laptop.
+
+If a laptop runs Ubuntu in WSL2, check `wslinfo --networking-mode`. In
+`nat` mode `ip a` shows a 172.x address that the other laptop can't reach.
+Two ways to fix it on the server laptop:
+
+1. Mirrored mode (easiest): put this in `C:\Users\<you>\.wslconfig`,
+   run `wsl --shutdown` in Windows and open WSL again. Now `ip a` shows the
+   real 192.168.x.x address.
+
+   ```
+   [wsl2]
+   networkingMode=mirrored
+   ```
+
+2. Or forward the port. In PowerShell as admin, with the 172.x address
+   from `hostname -I` inside WSL:
+
+   ```
+   netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=5000 connectaddress=<wsl-ip> connectport=5000
+   New-NetFirewallRule -DisplayName "T04 job runner" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow
+   ```
+
+   The worker then uses the Windows address (`ipconfig` in Windows). The
+   WSL address changes after a restart, so redo the first line if needed.
 
 ## Folders
 

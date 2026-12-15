@@ -11,9 +11,8 @@ date: "December 2026"
 
 ![Figure 1. The three programs on two laptops](design.svg)
 
-The server runs on one laptop and the worker on another. We find each
-laptop's address with `ip a` and start the worker with the server's address
-(not `127.0.0.1`). The client opens a new connection for every command. The
+The server runs on one laptop and the worker on another. The worker is
+always started with the server laptop's address, never `127.0.0.1`. The client opens a new connection for every command. The
 worker connects once, tells the server how many jobs it can run at the same
 time (K), and stays connected.
 
@@ -123,8 +122,9 @@ At restart the server does this, in order:
 4. opens the journal for appending (a half-written last line is cut off)
 5. starts listening for clients and workers
 
-Our row 13 run (12 December, `draft-main` `6715394`). A finished, B was
-running and C was waiting when we killed the server with `kill -9`:
+Our row 13 run (12 December, `draft-main` `6715394`, `$C` is
+`./client 127.0.0.1 5000`). A finished, B was running and C was waiting
+when we killed the server with `kill -9`:
 
 ```
 $C status T04-1  ->  T04-1 DONE 0       $C fetch T04-1  ->  a
