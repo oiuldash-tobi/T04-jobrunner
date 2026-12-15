@@ -57,6 +57,27 @@ make -B AGING_INTERVAL=5   # +1 priority every 5 seconds of waiting
 The server creates `jobs.log` and `out/` in the folder you start it from.
 They are not in git.
 
+## Two-machine demo
+
+Server laptop:
+
+```sh
+ip a                  # note the address, e.g. 192.168.16.152
+./server 5000
+```
+
+Worker laptop, using that address (never 127.0.0.1):
+
+```sh
+nc -vz 192.168.16.152 5000      # should say "succeeded"
+./worker 192.168.16.152 5000 1
+```
+
+Clients can run on either laptop. With WSL2 in NAT mode, `ip a` inside WSL
+shows a 172.x address that the other laptop can't reach. Either turn on
+mirrored networking (`networkingMode=mirrored` in `.wslconfig`, then
+`wsl --shutdown`) or forward port 5000 from Windows into WSL.
+
 ## Folders
 
 - `src/` - the code

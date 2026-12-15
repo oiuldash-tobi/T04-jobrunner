@@ -4,8 +4,14 @@
 set -e
 cd "$(dirname "$0")"
 
+command -v pandoc >/dev/null || {
+    echo "build.sh: pandoc not found (Ubuntu: sudo apt install pandoc, Mac: brew install pandoc)" >&2; exit 1; }
+
 CHROME=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
-[ -n "$CHROME" ] || { echo "build.sh: Chrome or Chromium not found" >&2; exit 1; }
+MAC_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+[ -z "$CHROME" ] && [ -x "$MAC_CHROME" ] && CHROME=$MAC_CHROME
+[ -n "$CHROME" ] || {
+    echo "build.sh: Chrome or Chromium not found (Ubuntu: sudo apt install chromium-browser)" >&2; exit 1; }
 
 pandoc report.md --standalone --embed-resources --css style.css \
        --metadata lang=en -o report.html

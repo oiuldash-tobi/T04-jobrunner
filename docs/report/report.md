@@ -26,10 +26,14 @@ changes in the same order they happened. Finished output is saved in
 terminal never holds the lock.
 
 **Two-machine run.** On 12 December we ran `draft-main` (`6715394`) on two
-laptops on the same network. The server and client ran on Abdurahmon's laptop
-(`U2410154`), the worker on Olloer's laptop (`DESKTOP-OU5BA2D`). Both use
-Ubuntu in WSL, so the worker reached the server through the server laptop's
-address `192.168.16.152`. A job crossed the two machines, and so did a
+laptops on the same local network:
+
+- server and client: Abdurahmon's laptop (`U2410154`), Ubuntu in WSL2 (NAT mode)
+- worker: Olloer's laptop (`DESKTOP-OU5BA2D`), Ubuntu in WSL2
+
+Because WSL2 in NAT mode sits behind Windows, the worker connected to the
+server laptop's Windows address `192.168.16.152`, port 5000, and Windows
+passed the connection into WSL. A job crossed the two machines, and so did a
 `kill -9` of the server in the middle of a job:
 
 ```
@@ -80,19 +84,20 @@ The server adds one point to each job's submitted priority (0-9) for every
 to the first worker with a free slot, and breaks ties by shorter timeout and
 then earlier submission.
 
-Real run (Ubuntu 24.04, one worker, K = 1). `T04-5` (`sleep 25`) is running.
-`T04-6` (priority 0) is submitted 1 s later, `T04-7` (priority 5) 19 s after
-that:
+Real run on `draft-main` `6715394` (Ubuntu 24.04, one worker, K = 1, 15
+December). `T04-1` (`sleep 25`) keeps the worker busy. `T04-2` (priority 0)
+is submitted right after it, `T04-3` (priority 5) 19 s later:
 
 ```
-server: job T04-5 sent to worker 0 (base=0 eff=0 timeout=60 waited=0s)
-server: job T04-6 sent to worker 0 (base=0 eff=8 timeout=30 waited=24s)
-server: job T04-7 sent to worker 0 (base=5 eff=6 timeout=30 waited=5s)
+server: job T04-1 sent to worker 0 (base=0 eff=0 timeout=60 waited=0s)
+server: job T04-2 sent to worker 0 (base=0 eff=8 timeout=30 waited=26s)
+server: job T04-3 sent to worker 0 (base=5 eff=6 timeout=30 waited=5s)
 ```
 
-The old priority 0 job waited 24 s, so it got +8 and went before the newer
-priority 5 job (6). Without aging, `T04-6` would wait behind every higher
-priority job that keeps arriving.
+The old job waited 26 s, so it got 0 + 26/3 = 8 (rounded down). The fresh
+job got 5 + 5/3 = 6. The old priority 0 job went first. Without aging,
+`T04-2` would wait behind every higher priority job that keeps arriving.
+The full runs, including FIFO, are in `docs/scheduler-integration.md`.
 
 # 4. Part 2: the journal
 
