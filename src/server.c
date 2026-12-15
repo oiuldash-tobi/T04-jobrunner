@@ -279,9 +279,21 @@ static void *serve_connection(void *arg)
     char line[LINE_SIZE];
     if (in && read_line(in,line)) {
         unsigned long k;
-        if (!strncmp(line,"WORKER ",7) && number(line+7,INT_MAX,&k) && k)
+        if (!strncmp(line,"WORKER ",7) && number(line+7,INT_MAX,&k) && k) {
+            pthread_mutex_lock(&lock);
+            event("server: worker connected (connection %zu, K=%lu)\n",
+                  (size_t)(p-peers), k);
+            pthread_mutex_unlock(&lock);
+
             worker_stream(p,in,k);
-        else client_request(line,p->fd);
+        } else {
+            pthread_mutex_lock(&lock);
+            event("server: client connected (connection %zu)\n",
+                  (size_t)(p-peers));
+            pthread_mutex_unlock(&lock);
+
+            client_request(line,p->fd);
+        }
     }
     pthread_mutex_lock(&lock);
     if (p->registered) {
@@ -312,7 +324,6 @@ static void accept_peer(int listener)
         pthread_t thread;
         if (!pthread_create(&thread,NULL,serve_connection,&peers[i])) {
             pthread_detach(thread);
-            event("server: client connected (connection %zu)\n", i);
             live++;
             fd=-1;
         } else peers[i].used=false;
