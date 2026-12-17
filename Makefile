@@ -60,3 +60,48 @@ zip:
 # report.pdf (needs pandoc and chrome)
 report:
 	docs/report/build.sh
+
+# Convenient demo commands
+
+PORT ?= 5000
+HOST ?=
+K ?= 1
+DEMO_DIR ?= $(HOME)/T04-demo
+BIND_IP ?= 127.0.0.1
+IMAGE ?= t04-jobrunner
+
+.PHONY: demo-server demo-worker demo-help
+.PHONY: docker-build docker-server docker-worker docker-stop
+
+demo-server: all
+	mkdir -p "$(DEMO_DIR)"
+	cd "$(DEMO_DIR)" && exec "$(CURDIR)/server" $(PORT)
+
+demo-worker: all
+	@test -n "$(HOST)" || { echo "Usage: make demo-worker HOST=<server-ip>"; exit 1; }
+	./worker "$(HOST)" $(PORT) $(K)
+
+docker-build:
+	docker build -t $(IMAGE) .
+
+docker-server:
+	docker run --rm --name t04-server \
+		-p $(BIND_IP):$(PORT):$(PORT) \
+		-v t04-demo-data:/data \
+		$(IMAGE) /app/server $(PORT)
+
+docker-worker:
+	@test -n "$(HOST)" || { echo "Usage: make docker-worker HOST=<server-ip>"; exit 1; }
+	docker run --rm --name t04-worker \
+		$(IMAGE) /app/worker "$(HOST)" $(PORT) $(K)
+
+docker-stop:
+	docker stop t04-worker t04-server
+
+demo-help:
+	@echo "make demo-server"
+	@echo "make demo-worker HOST=<server-ip> K=1"
+	@echo "make docker-build"
+	@echo "make docker-server BIND_IP=<local-private-ip>"
+	@echo "make docker-worker HOST=<server-ip> K=1"
+	@echo "make zip"
