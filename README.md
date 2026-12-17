@@ -109,3 +109,24 @@ Two ways to fix it on the server laptop:
 
 More: [CONTRIBUTING.md](CONTRIBUTING.md), [docs/architecture.md](docs/architecture.md),
 [docs/protocol.md](docs/protocol.md), [tests/README.md](tests/README.md)
+
+## Demo convenience commands
+
+| Command | Purpose |
+| --- | --- |
+| `make demo-help` | Display available demo commands |
+| `make demo-server` | Start server with separate persistent data |
+| `make demo-worker HOST=<server-ip> K=1` | Start worker |
+| `make docker-build` | Build the optional Docker image |
+| `make docker-server` | Start containerized server |
+| `make docker-worker HOST=<server-ip>` | Start containerized worker |
+| `make zip` | Archive the committed repository |
+
+Native Ubuntu execution is recommended for the project fair.
+Use two physical laptops or two virtual machines as required.
+
+Use a private network only. The server accepts shell jobs
+without authentication.
+
+See [final QA results](docs/notes/final-qa.md).
+Docker support is optional and has not been runtime-tested.

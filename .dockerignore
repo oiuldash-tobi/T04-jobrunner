@@ -1,0 +1,10 @@
+.git
+docs/
+report.pdf
+server
+worker
+client
+tests/test_scheduler
+jobs.log
+out/
+*.zip
