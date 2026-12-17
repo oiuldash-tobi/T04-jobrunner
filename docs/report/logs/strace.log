@@ -1,0 +1,451 @@
+920   16:58:55.604041 execve("/home/u2410154/T04-jobrunner/worker", ["/home/u2410154/T04-jobrunner/wor"..., "127.0.0.1", "23456", "1"], 0x7fff059149b8 /* 27 vars */) = 0
+920   16:58:55.604806 brk(NULL)         = 0x63807e4eb000
+920   16:58:55.605118 mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x76756ce13000
+920   16:58:55.605274 access("/etc/ld.so.preload", R_OK) = -1 ENOENT (No such file or directory)
+920   16:58:55.605465 openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+920   16:58:55.605685 fstat(3, {st_mode=S_IFREG|0644, st_size=20624, ...}) = 0
+920   16:58:55.605855 mmap(NULL, 20624, PROT_READ, MAP_PRIVATE, 3, 0) = 0x76756ce0d000
+920   16:58:55.606006 close(3)          = 0
+920   16:58:55.606171 openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+920   16:58:55.606308 read(3, "\177ELF\2\1\1\3\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\220\243\2\0\0\0\0\0"..., 832) = 832
+920   16:58:55.606444 pread64(3, "\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0"..., 784, 64) = 784
+920   16:58:55.606577 fstat(3, {st_mode=S_IFREG|0755, st_size=2129424, ...}) = 0
+920   16:58:55.606714 pread64(3, "\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0"..., 784, 64) = 784
+920   16:58:55.606837 mmap(NULL, 2174352, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3, 0) = 0x76756ca00000
+920   16:58:55.606956 mmap(0x76756ca28000, 1609728, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x28000) = 0x76756ca28000
+920   16:58:55.607138 mmap(0x76756cbb1000, 323584, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x1b1000) = 0x76756cbb1000
+920   16:58:55.607291 mmap(0x76756cc00000, 24576, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x1ff000) = 0x76756cc00000
+920   16:58:55.607434 mmap(0x76756cc06000, 52624, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_ANONYMOUS, -1, 0) = 0x76756cc06000
+920   16:58:55.607592 close(3)          = 0
+920   16:58:55.607751 mmap(NULL, 12288, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x76756ce0a000
+920   16:58:55.607900 arch_prctl(ARCH_SET_FS, 0x76756ce0a740) = 0
+920   16:58:55.608008 set_tid_address(0x76756ce0aa10) = 920
+920   16:58:55.608113 set_robust_list(0x76756ce0aa20, 24) = 0
+920   16:58:55.608230 rseq(0x76756ce0b060, 0x20, 0, 0x53053053) = 0
+920   16:58:55.608445 mprotect(0x76756cc00000, 16384, PROT_READ) = 0
+920   16:58:55.608650 mprotect(0x63804fc25000, 4096, PROT_READ) = 0
+920   16:58:55.608860 mprotect(0x76756ce53000, 8192, PROT_READ) = 0
+920   16:58:55.609022 prlimit64(0, RLIMIT_STACK, NULL, {rlim_cur=8192*1024, rlim_max=RLIM64_INFINITY}) = 0
+920   16:58:55.609195 munmap(0x76756ce0d000, 20624) = 0
+920   16:58:55.609381 rt_sigaction(SIGTERM, {sa_handler=0x63804fc21689, sa_mask=[], sa_flags=SA_RESTORER, sa_restorer=0x76756ca45330}, NULL, 8) = 0
+920   16:58:55.609548 prctl(PR_SET_CHILD_SUBREAPER, 1) = 0
+920   16:58:55.609736 getrandom("\x0f\x6f\x25\xe4\x51\xd5\x23\x40", 8, GRND_NONBLOCK) = 8
+920   16:58:55.609904 brk(NULL)         = 0x63807e4eb000
+920   16:58:55.610045 brk(0x63807e50c000) = 0x63807e50c000
+920   16:58:55.610167 socket(AF_INET, SOCK_STREAM|SOCK_CLOEXEC, IPPROTO_TCP) = 3
+920   16:58:55.610366 connect(3, {sa_family=AF_INET, sin_port=htons(23456), sin_addr=inet_addr("127.0.0.1")}, 16) = 0
+920   16:58:55.610693 sendto(3, "WORKER 1\n", 9, MSG_NOSIGNAL, NULL, 0) = 9
+920   16:58:55.611034 fcntl(3, F_GETFL) = 0x2 (flags O_RDWR)
+920   16:58:55.611203 fcntl(3, F_SETFL, O_RDWR|O_NONBLOCK) = 0
+920   16:58:55.611339 fstat(1, {st_mode=S_IFREG|0644, st_size=0, ...}) = 0
+920   16:58:55.611477 write(1, "worker: connected to 127.0.0.1:2"..., 42) = 42
+920   16:58:55.611624 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.632784 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.653683 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.674193 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.694616 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.714989 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.735392 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.755705 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.776042 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.796315 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.816627 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.836922 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.857243 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.877478 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.897904 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.918284 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.938629 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.958967 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.979308 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:55.999770 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.020220 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.040594 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.061011 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.081870 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.102549 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.123430 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.143991 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.164703 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.185646 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.206267 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.226688 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.247199 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.267853 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.288508 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.309080 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.329626 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.350929 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.371768 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.392338 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.413143 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.433941 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.454459 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.475092 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.495498 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.516133 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.537770 poll([{fd=3, events=POLLIN}], 1, 20) = 0 (Timeout)
+920   16:58:56.558381 poll([{fd=3, events=POLLIN}], 1, 20) = 1 ([{fd=3, revents=POLLIN}])
+920   16:58:56.572486 recvfrom(3, "ASSIGN T04-1 60 sleep 30\n", 8192, 0, NULL, NULL) = 25
+920   16:58:56.572944 pipe2([4, 5], O_CLOEXEC) = 0
+920   16:58:56.573168 fcntl(4, F_GETFL) = 0 (flags O_RDONLY)
+920   16:58:56.573403 fcntl(4, F_SETFL, O_RDONLY|O_NONBLOCK) = 0
+920   16:58:56.573607 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x76756ce0aa10) = 925
+920   16:58:56.574182 setpgid(925, 925 <unfinished ...>
+925   16:58:56.574223 set_robust_list(0x76756ce0aa20, 24 <unfinished ...>
+920   16:58:56.574256 <... setpgid resumed>) = 0
+925   16:58:56.574287 <... set_robust_list resumed>) = 0
+920   16:58:56.574318 close(5)          = 0
+925   16:58:56.574453 setpgid(0, 0 <unfinished ...>
+920   16:58:56.574574 waitid(P_PID, 925,  <unfinished ...>
+925   16:58:56.574613 <... setpgid resumed>) = 0
+920   16:58:56.574644 <... waitid resumed>{}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+925   16:58:56.574687 close(4 <unfinished ...>
+920   16:58:56.574718 read(4,  <unfinished ...>
+925   16:58:56.574749 <... close resumed>) = 0
+920   16:58:56.574780 <... read resumed>0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+925   16:58:56.574830 openat(AT_FDCWD, "/dev/null", O_RDONLY <unfinished ...>
+920   16:58:56.574878 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20 <unfinished ...>
+925   16:58:56.574922 <... openat resumed>) = 4
+925   16:58:56.575034 dup2(4, 0)        = 0
+925   16:58:56.575230 dup2(5, 1)        = 1
+925   16:58:56.575419 dup2(5, 2)        = 2
+925   16:58:56.575565 close(4)          = 0
+925   16:58:56.575688 close(5)          = 0
+925   16:58:56.575824 execve("/bin/sh", ["sh", "-c", "sleep 30"], 0x7ffca0c23bd0 /* 27 vars */) = 0
+925   16:58:56.576336 brk(NULL)         = 0x592317d58000
+925   16:58:56.576596 mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f1258a93000
+925   16:58:56.576935 access("/etc/ld.so.preload", R_OK) = -1 ENOENT (No such file or directory)
+925   16:58:56.577142 openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+925   16:58:56.577327 fstat(3, {st_mode=S_IFREG|0644, st_size=20624, ...}) = 0
+925   16:58:56.577501 mmap(NULL, 20624, PROT_READ, MAP_PRIVATE, 3, 0) = 0x7f1258a8d000
+925   16:58:56.577660 close(3)          = 0
+925   16:58:56.577849 openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+925   16:58:56.577991 read(3, "\177ELF\2\1\1\3\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\220\243\2\0\0\0\0\0"..., 832) = 832
+925   16:58:56.578117 pread64(3, "\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0"..., 784, 64) = 784
+925   16:58:56.578276 fstat(3, {st_mode=S_IFREG|0755, st_size=2129424, ...}) = 0
+925   16:58:56.578427 pread64(3, "\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0"..., 784, 64) = 784
+925   16:58:56.578549 mmap(NULL, 2174352, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3, 0) = 0x7f1258800000
+925   16:58:56.578689 mmap(0x7f1258828000, 1609728, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x28000) = 0x7f1258828000
+925   16:58:56.578866 mmap(0x7f12589b1000, 323584, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x1b1000) = 0x7f12589b1000
+925   16:58:56.579055 mmap(0x7f1258a00000, 24576, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x1ff000) = 0x7f1258a00000
+925   16:58:56.579243 mmap(0x7f1258a06000, 52624, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_ANONYMOUS, -1, 0) = 0x7f1258a06000
+925   16:58:56.579426 close(3)          = 0
+925   16:58:56.579582 mmap(NULL, 12288, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f1258a8a000
+925   16:58:56.579743 arch_prctl(ARCH_SET_FS, 0x7f1258a8a740) = 0
+925   16:58:56.579961 set_tid_address(0x7f1258a8aa10) = 925
+925   16:58:56.580103 set_robust_list(0x7f1258a8aa20, 24) = 0
+925   16:58:56.580227 rseq(0x7f1258a8b060, 0x20, 0, 0x53053053) = 0
+925   16:58:56.580437 mprotect(0x7f1258a00000, 16384, PROT_READ) = 0
+925   16:58:56.580660 mprotect(0x592305aa3000, 8192, PROT_READ) = 0
+925   16:58:56.580923 mprotect(0x7f1258ad3000, 8192, PROT_READ) = 0
+925   16:58:56.581089 prlimit64(0, RLIMIT_STACK, NULL, {rlim_cur=8192*1024, rlim_max=RLIM64_INFINITY}) = 0
+925   16:58:56.581227 munmap(0x7f1258a8d000, 20624) = 0
+925   16:58:56.581425 getuid()          = 1000
+925   16:58:56.581584 getgid()          = 1000
+925   16:58:56.581730 getpid()          = 925
+925   16:58:56.581890 rt_sigaction(SIGCHLD, {sa_handler=0x592305a98cd0, sa_mask=~[RTMIN RT_1], sa_flags=SA_RESTORER, sa_restorer=0x7f1258845330}, NULL, 8) = 0
+925   16:58:56.582045 geteuid()         = 1000
+925   16:58:56.582223 getrandom("\x7a\x49\xf8\xe1\x2c\x2d\x8a\x25", 8, GRND_NONBLOCK) = 8
+925   16:58:56.582396 brk(NULL)         = 0x592317d58000
+925   16:58:56.582563 brk(0x592317d79000) = 0x592317d79000
+925   16:58:56.582751 getppid()         = 920
+925   16:58:56.582890 newfstatat(AT_FDCWD, "/tmp/run", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+925   16:58:56.583023 newfstatat(AT_FDCWD, ".", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+925   16:58:56.583148 geteuid()         = 1000
+925   16:58:56.583260 getegid()         = 1000
+925   16:58:56.583372 rt_sigaction(SIGINT, NULL, {sa_handler=SIG_DFL, sa_mask=[], sa_flags=0}, 8) = 0
+925   16:58:56.583498 rt_sigaction(SIGINT, {sa_handler=0x592305a98cd0, sa_mask=~[RTMIN RT_1], sa_flags=SA_RESTORER, sa_restorer=0x7f1258845330}, NULL, 8) = 0
+925   16:58:56.583645 rt_sigaction(SIGQUIT, NULL, {sa_handler=SIG_DFL, sa_mask=[], sa_flags=0}, 8) = 0
+925   16:58:56.583796 rt_sigaction(SIGQUIT, {sa_handler=SIG_DFL, sa_mask=~[RTMIN RT_1], sa_flags=SA_RESTORER, sa_restorer=0x7f1258845330}, NULL, 8) = 0
+925   16:58:56.583914 rt_sigaction(SIGTERM, NULL, {sa_handler=SIG_DFL, sa_mask=[], sa_flags=0}, 8) = 0
+925   16:58:56.584074 rt_sigaction(SIGTERM, {sa_handler=SIG_DFL, sa_mask=~[RTMIN RT_1], sa_flags=SA_RESTORER, sa_restorer=0x7f1258845330}, NULL, 8) = 0
+925   16:58:56.584264 newfstatat(AT_FDCWD, "/usr/local/sbin/sleep", 0x7ffff2b95720, 0) = -1 ENOENT (No such file or directory)
+925   16:58:56.584424 newfstatat(AT_FDCWD, "/usr/local/bin/sleep", 0x7ffff2b95720, 0) = -1 ENOENT (No such file or directory)
+925   16:58:56.584499 newfstatat(AT_FDCWD, "/usr/sbin/sleep", 0x7ffff2b95720, 0) = -1 ENOENT (No such file or directory)
+925   16:58:56.584587 newfstatat(AT_FDCWD, "/usr/bin/sleep", {st_mode=S_IFREG|0755, st_size=35336, ...}, 0) = 0
+925   16:58:56.584666 rt_sigprocmask(SIG_SETMASK, ~[RTMIN RT_1], NULL, 8) = 0
+925   16:58:56.584781 vfork( <unfinished ...>
+926   16:58:56.584923 rt_sigprocmask(SIG_SETMASK, [], ~[KILL STOP RTMIN RT_1], 8) = 0
+926   16:58:56.585034 execve("/usr/bin/sleep", ["sleep", "30"], 0x592305aa5578 /* 27 vars */ <unfinished ...>
+925   16:58:56.585133 <... vfork resumed>) = 926
+925   16:58:56.585172 rt_sigprocmask(SIG_SETMASK, [],  <unfinished ...>
+926   16:58:56.585209 <... execve resumed>) = 0
+925   16:58:56.585215 <... rt_sigprocmask resumed>~[KILL STOP RTMIN RT_1], 8) = 0
+925   16:58:56.585256 wait4(-1,  <unfinished ...>
+926   16:58:56.585264 brk(NULL)         = 0x586318b51000
+926   16:58:56.585396 mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x71129f918000
+926   16:58:56.585487 access("/etc/ld.so.preload", R_OK) = -1 ENOENT (No such file or directory)
+926   16:58:56.585576 openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.585659 fstat(3, {st_mode=S_IFREG|0644, st_size=20624, ...}) = 0
+926   16:58:56.585735 mmap(NULL, 20624, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71129f912000
+926   16:58:56.585812 close(3)          = 0
+926   16:58:56.585887 openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.585964 read(3, "\177ELF\2\1\1\3\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\220\243\2\0\0\0\0\0"..., 832) = 832
+926   16:58:56.586040 pread64(3, "\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0"..., 784, 64) = 784
+926   16:58:56.586115 fstat(3, {st_mode=S_IFREG|0755, st_size=2129424, ...}) = 0
+926   16:58:56.586194 pread64(3, "\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0"..., 784, 64) = 784
+926   16:58:56.586269 mmap(NULL, 2174352, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3, 0) = 0x71129f600000
+926   16:58:56.586344 mmap(0x71129f628000, 1609728, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x28000) = 0x71129f628000
+926   16:58:56.586418 mmap(0x71129f7b1000, 323584, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x1b1000) = 0x71129f7b1000
+926   16:58:56.586503 mmap(0x71129f800000, 24576, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x1ff000) = 0x71129f800000
+926   16:58:56.586603 mmap(0x71129f806000, 52624, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_ANONYMOUS, -1, 0) = 0x71129f806000
+926   16:58:56.586705 close(3)          = 0
+926   16:58:56.586783 mmap(NULL, 12288, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x71129f90f000
+926   16:58:56.586884 arch_prctl(ARCH_SET_FS, 0x71129f90f740) = 0
+926   16:58:56.586957 set_tid_address(0x71129f90fa10) = 926
+926   16:58:56.587034 set_robust_list(0x71129f90fa20, 24) = 0
+926   16:58:56.587116 rseq(0x71129f910060, 0x20, 0, 0x53053053) = 0
+926   16:58:56.587221 mprotect(0x71129f800000, 16384, PROT_READ) = 0
+926   16:58:56.587299 mprotect(0x5862db015000, 4096, PROT_READ) = 0
+926   16:58:56.587366 mprotect(0x71129f958000, 8192, PROT_READ) = 0
+926   16:58:56.587430 prlimit64(0, RLIMIT_STACK, NULL, {rlim_cur=8192*1024, rlim_max=RLIM64_INFINITY}) = 0
+926   16:58:56.587479 munmap(0x71129f912000, 20624) = 0
+926   16:58:56.587599 getrandom("\x10\x06\x6e\xca\xb6\x1e\x79\x1d", 8, GRND_NONBLOCK) = 8
+926   16:58:56.587685 brk(NULL)         = 0x586318b51000
+926   16:58:56.587774 brk(0x586318b72000) = 0x586318b72000
+926   16:58:56.587822 openat(AT_FDCWD, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+926   16:58:56.587875 openat(AT_FDCWD, "/usr/share/locale/locale.alias", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.587923 fstat(3, {st_mode=S_IFREG|0644, st_size=2996, ...}) = 0
+926   16:58:56.587967 read(3, "# Locale name alias data base.\n#"..., 4096) = 2996
+926   16:58:56.588016 read(3, "", 4096) = 0
+926   16:58:56.588057 close(3)          = 0
+926   16:58:56.588102 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+926   16:58:56.588144 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.588188 fstat(3, {st_mode=S_IFREG|0644, st_size=258, ...}) = 0
+926   16:58:56.588229 mmap(NULL, 258, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71129f917000
+926   16:58:56.588273 close(3)          = 0
+926   16:58:56.588317 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.588361 fstat(3, {st_mode=S_IFREG|0644, st_size=27028, ...}) = 0
+926   16:58:56.588402 mmap(NULL, 27028, PROT_READ, MAP_SHARED, 3, 0) = 0x71129f908000
+926   16:58:56.588445 close(3)          = 0
+926   16:58:56.588487 futex(0x71129f80572c, FUTEX_WAKE_PRIVATE, 2147483647) = 0
+926   16:58:56.588532 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+926   16:58:56.588614 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.588701 fstat(3, {st_mode=S_IFREG|0644, st_size=23, ...}) = 0
+926   16:58:56.588779 mmap(NULL, 23, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71129f916000
+926   16:58:56.588867 close(3)          = 0
+926   16:58:56.588914 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+926   16:58:56.588962 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.589006 fstat(3, {st_mode=S_IFREG|0644, st_size=47, ...}) = 0
+926   16:58:56.589048 mmap(NULL, 47, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71129f915000
+926   16:58:56.589126 close(3)          = 0
+926   16:58:56.589197 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+926   16:58:56.589240 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.589283 fstat(3, {st_mode=S_IFREG|0644, st_size=127, ...}) = 0
+926   16:58:56.589324 mmap(NULL, 127, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71129f914000
+926   16:58:56.589366 close(3)          = 0
+926   16:58:56.589414 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NAME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+926   16:58:56.589456 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NAME", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.589498 fstat(3, {st_mode=S_IFREG|0644, st_size=62, ...}) = 0
+926   16:58:56.589539 mmap(NULL, 62, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71129f913000
+926   16:58:56.589581 close(3)          = 0
+926   16:58:56.589623 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_PAPER", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+926   16:58:56.589665 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_PAPER", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.589707 fstat(3, {st_mode=S_IFREG|0644, st_size=34, ...}) = 0
+926   16:58:56.589749 mmap(NULL, 34, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71129f912000
+926   16:58:56.589791 close(3)          = 0
+926   16:58:56.589834 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+926   16:58:56.589937 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.589983 fstat(3, {st_mode=S_IFDIR|0755, st_size=4096, ...}) = 0
+926   16:58:56.590024 close(3)          = 0
+926   16:58:56.590066 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.590108 fstat(3, {st_mode=S_IFREG|0644, st_size=48, ...}) = 0
+926   16:58:56.590148 mmap(NULL, 48, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71129f907000
+926   16:58:56.590190 close(3)          = 0
+926   16:58:56.590233 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+926   16:58:56.590274 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.590316 fstat(3, {st_mode=S_IFREG|0644, st_size=270, ...}) = 0
+926   16:58:56.590356 mmap(NULL, 270, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71129f906000
+926   16:58:56.590397 close(3)          = 0
+926   16:58:56.590439 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+926   16:58:56.590480 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.590522 fstat(3, {st_mode=S_IFREG|0644, st_size=1406, ...}) = 0
+926   16:58:56.590562 mmap(NULL, 1406, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71129f905000
+926   16:58:56.590612 close(3)          = 0
+926   16:58:56.590656 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TIME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+926   16:58:56.590698 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TIME", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.590740 fstat(3, {st_mode=S_IFREG|0644, st_size=3360, ...}) = 0
+926   16:58:56.590780 mmap(NULL, 3360, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71129f904000
+926   16:58:56.590822 close(3)          = 0
+926   16:58:56.590864 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+926   16:58:56.590906 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.590947 fstat(3, {st_mode=S_IFREG|0644, st_size=50, ...}) = 0
+926   16:58:56.590988 mmap(NULL, 50, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71129f903000
+926   16:58:56.591030 close(3)          = 0
+926   16:58:56.591070 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+926   16:58:56.591111 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = 3
+926   16:58:56.591152 fstat(3, {st_mode=S_IFREG|0644, st_size=360460, ...}) = 0
+926   16:58:56.591194 mmap(NULL, 360460, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71129f8aa000
+926   16:58:56.591235 close(3)          = 0
+926   16:58:56.591291 clock_nanosleep(CLOCK_REALTIME, 0, {tv_sec=30, tv_nsec=0},  <unfinished ...>
+920   16:58:56.595057 <... poll resumed>) = 0 (Timeout)
+920   16:58:56.595137 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.595192 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.595236 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.615503 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.615623 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.615709 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.635954 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.636101 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.636252 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.656545 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.656746 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.656928 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.677595 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.678007 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.678243 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.698572 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.698737 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.698923 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.719682 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.720154 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.720307 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.740784 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.741078 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.741374 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.762016 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.762409 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.762669 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.783362 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.783703 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.783986 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.804632 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.805055 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.805272 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.825802 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.826096 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.826325 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.846978 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.847281 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.847574 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.868108 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.868373 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.868548 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.889122 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.889463 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.889719 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.910733 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.911159 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.911382 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.931927 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.932174 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.932485 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.953173 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.953548 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.953898 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.974605 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.974850 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.975037 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:56.995833 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:56.996360 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:56.996569 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.017760 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.018041 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.018375 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.038949 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.039239 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.039461 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.060166 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.060527 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.060893 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.081769 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.082052 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.082264 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.102780 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.103152 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.103404 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.123958 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.124254 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.124433 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.144929 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.145159 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.145345 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.166016 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.166426 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.166722 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.187252 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.187517 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.187650 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.208608 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.208906 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.209056 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.229665 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.229958 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.230200 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.250629 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.250827 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.250974 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.271416 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.271635 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.271806 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.292439 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.292770 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.292946 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.313627 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.313905 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.314053 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.335079 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.335404 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.335624 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.356386 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.356770 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.357058 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.377850 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.378251 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.378769 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.399343 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.399552 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.399684 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.420596 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.420997 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.421131 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.441600 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.441827 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.441981 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.462998 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.463198 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.463326 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.483731 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.484066 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.484231 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.505123 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.505372 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.505698 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.526190 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.526419 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.526559 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.547101 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.547409 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.547589 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.568070 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.568295 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.568447 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.605756 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.606031 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.606255 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 0 (Timeout)
+920   16:58:57.626726 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.627170 read(4, 0x7ffca0c218d0, 8192) = -1 EAGAIN (Resource temporarily unavailable)
+920   16:58:57.627434 poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, 20) = 1 ([{fd=3, revents=POLLIN}])
+920   16:58:57.630890 recvfrom(3, "KILL T04-1\n", 8192, 0, NULL, NULL) = 11
+920   16:58:57.631307 waitid(P_PID, 925, {}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.631595 kill(-925, SIGKILL) = 0
+926   16:58:57.632055 <... clock_nanosleep resumed> <unfinished ...>) = ?
+925   16:58:57.632095 <... wait4 resumed> <unfinished ...>) = ?
+920   16:58:57.632534 waitid(P_PID, 925,  <unfinished ...>
+926   16:58:57.632598 +++ killed by SIGKILL +++
+925   16:58:57.632607 +++ killed by SIGKILL +++
+920   16:58:57.632974 <... waitid resumed>{si_signo=SIGCHLD, si_code=CLD_KILLED, si_pid=925, si_uid=1000, si_status=SIGKILL, si_utime=0, si_stime=0}, WNOHANG|WEXITED|WNOWAIT, NULL) = 0
+920   16:58:57.633118 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_KILLED, si_pid=926, si_uid=1000, si_status=SIGKILL, si_utime=0, si_stime=0} ---
+920   16:58:57.633204 kill(-925, SIGKILL) = 0
+920   16:58:57.633396 read(4, "", 8192) = 0
+920   16:58:57.633594 close(4)          = 0
+920   16:58:57.633793 wait4(-925, [{WIFSIGNALED(s) && WTERMSIG(s) == SIGKILL}], WNOHANG, NULL) = 925
+920   16:58:57.634009 wait4(-925, [{WIFSIGNALED(s) && WTERMSIG(s) == SIGKILL}], WNOHANG, NULL) = 926
+920   16:58:57.634203 wait4(-925, 0x7ffca0c23900, WNOHANG, NULL) = -1 ECHILD (No child processes)
+920   16:58:57.634390 sendto(3, "REPORT T04-1 0 CANCELLED\n", 25, MSG_NOSIGNAL, NULL, 0) = 25
+920   16:58:57.635148 poll([{fd=3, events=POLLIN}], 1, 20) = 1 ([{fd=3, revents=POLLIN}])
+920   16:58:57.640500 recvfrom(3, "", 8192, 0, NULL, NULL) = 0
+920   16:58:57.640870 close(3)          = 0
+920   16:58:57.641239 exit_group(1)     = ?
+920   16:58:57.641600 +++ exited with 1 +++

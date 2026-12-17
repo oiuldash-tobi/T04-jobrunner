@@ -1,0 +1,26 @@
+server: listening on port 5000
+server: client connected (connection 0)
+server: client connected (connection 1)
+server: job T04-1 accepted
+server: job T04-1 sent to worker 0 (base=0 eff=0 timeout=10 waited=0s)
+server: job finished T04-1 DONE 0
+server: client connected (connection 1)
+server: job T04-2 accepted
+server: job T04-2 sent to worker 0 (base=0 eff=0 timeout=20 waited=0s)
+server: client connected (connection 1)
+server: job T04-3 accepted
+server: listening on port 5000
+server: client connected (connection 0)
+server: job T04-3 sent to worker 0 (base=0 eff=0 timeout=10 waited=1s)
+server: job finished T04-3 DONE 0
+server: job T04-2 sent to worker 0 (base=0 eff=0 timeout=20 waited=1s)
+server: job finished T04-2 DONE 0
+server: client connected (connection 1)
+server: client connected (connection 1)
+server: client connected (connection 1)
+server: client connected (connection 1)
+server: client connected (connection 1)
+server: client connected (connection 1)
+server: job T04-4 accepted
+server: job T04-4 sent to worker 0 (base=0 eff=0 timeout=10 waited=0s)
+server: shutting down

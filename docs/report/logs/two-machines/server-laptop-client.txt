@@ -1,0 +1,29 @@
+u2410154@U2410154:/mnt/c/windows/system32$ cd ~/T04-jobrunner-rehearsal
+./client 127.0.0.1 5000 submit "echo hello from worker" 10
+T04-1
+u2410154@U2410154:~/T04-jobrunner-rehearsal$ wslinfo --networking-mode
+nat
+u2410154@U2410154:~/T04-jobrunner-rehearsal$ hostname -I
+172.28.186.222
+u2410154@U2410154:~/T04-jobrunner-rehearsal$
+u2410154@U2410154:~/T04-jobrunner-rehearsal$ ./client 127.0.0.1 5000 fetch T04-1
+hello from worker
+u2410154@U2410154:~/T04-jobrunner-rehearsal$ pgrep -af '^\./server 5000$'
+2985 ./server 5000
+u2410154@U2410154:~/T04-jobrunner-rehearsal$
+u2410154@U2410154:~/T04-jobrunner-rehearsal$ job=$(./client 127.0.0.1 5000 submit "sleep 20; echo recovered" 60) &&
+sleep 1 &&
+state=$(./client 127.0.0.1 5000 status "$job") &&
+printf '%s\n' "$state" &&
+[ "$state" = "$job RUNNING" ] &&
+kill -KILL 2985
+T04-2 RUNNING
+u2410154@U2410154:~/T04-jobrunner-rehearsal$ ./client 127.0.0.1 5000 status T04-2
+T04-2 QUEUED
+u2410154@U2410154:~/T04-jobrunner-rehearsal$ ./client 127.0.0.1 5000 status T04-2
+./client 127.0.0.1 5000 fetch T04-2
+./client 127.0.0.1 5000 fetch T04-1
+T04-2 DONE 0
+recovered
+hello from worker
+u2410154@U2410154:~/T04-jobrunner-rehearsal$

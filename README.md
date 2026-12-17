@@ -10,16 +10,16 @@ if it takes longer than its timeout. The server writes everything to
 
 ## Team
 
-Team leader: Olloer
+Team leader: Olloer Iuldashaliev
 
-| Component | Owner |
-| --- | --- |
-| Protocol and client | Laziza |
-| Scheduler and policy | Abdurahmon Muxtorov |
-| Worker and limits | Olloer |
-| Durability and recovery | Kobuljon |
-| Operations and report | Gayrat Usmanov |
-| Testing and load | Azizbek |
+| Component | Owner | Student ID |
+| --- | --- | --- |
+| Protocol and client | Laziza Islomova | U2410097 |
+| Scheduler and policy | Abdurahmon Muxtorov | U2410154 |
+| Worker and limits | Olloer Iuldashaliev | U2410099 |
+| Durability and recovery | Qobuljon Olimov | U2410180 |
+| Operations and report | Gayrat Usmanov | U2110281 |
+| Testing and load | Azizbek Najimov | U2410155 |
 
 ## Build
 
@@ -56,6 +56,48 @@ make -B AGING_INTERVAL=5   # +1 priority every 5 seconds of waiting
 
 The server creates `jobs.log` and `out/` in the folder you start it from.
 They are not in git.
+
+## Two-machine demo
+
+Server laptop:
+
+```sh
+ip a                  # note the address, e.g. 192.168.16.152
+./server 5000
+```
+
+Worker laptop, using that address (never 127.0.0.1):
+
+```sh
+nc -vz 192.168.16.152 5000      # should say "succeeded"
+./worker 192.168.16.152 5000 1
+```
+
+Clients can run on either laptop.
+
+If a laptop runs Ubuntu in WSL2, check `wslinfo --networking-mode`. In
+`nat` mode `ip a` shows a 172.x address that the other laptop can't reach.
+Two ways to fix it on the server laptop:
+
+1. Mirrored mode (easiest): put this in `C:\Users\<you>\.wslconfig`,
+   run `wsl --shutdown` in Windows and open WSL again. Now `ip a` shows the
+   real 192.168.x.x address.
+
+   ```
+   [wsl2]
+   networkingMode=mirrored
+   ```
+
+2. Or forward the port. In PowerShell as admin, with the 172.x address
+   from `hostname -I` inside WSL:
+
+   ```
+   netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=5000 connectaddress=<wsl-ip> connectport=5000
+   New-NetFirewallRule -DisplayName "T04 job runner" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow
+   ```
+
+   The worker then uses the Windows address (`ipconfig` in Windows). The
+   WSL address changes after a restart, so redo the first line if needed.
 
 ## Folders
 

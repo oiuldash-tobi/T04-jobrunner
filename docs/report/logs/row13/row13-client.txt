@@ -1,0 +1,20 @@
+$ $C submit "echo a" 10
+T04-1
+$ $C submit "sleep 4" 20
+T04-2
+$ $C submit "echo c" 10
+T04-3
+$ kill -9 <server pid>; kill -TERM <worker pid>
+$ ./server 5000 & ./worker 127.0.0.1 5000 1 &
+$ $C status T04-1
+T04-1 DONE 0
+$ $C status T04-2
+T04-2 DONE 0
+$ $C status T04-3
+T04-3 DONE 0
+$ $C fetch T04-1
+a
+$ $C fetch T04-3
+c
+$ $C submit "echo d" 10
+T04-4

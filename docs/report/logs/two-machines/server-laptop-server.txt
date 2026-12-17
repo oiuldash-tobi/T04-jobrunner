@@ -1,0 +1,24 @@
+u2410154@U2410154:/mnt/c/windows/system32$ cd ~/T04-jobrunner-rehearsal && ./server 5000
+server: listening on port 5000
+server: client connected (connection 0)
+server: client connected (connection 0)
+server: job T04-1 accepted
+server: client connected (connection 0)
+server: job T04-1 sent to worker 0 (base=0 eff=122 timeout=10 waited=368s)
+server: job finished T04-1 DONE 0
+server: client connected (connection 0)
+server: client connected (connection 1)
+server: client connected (connection 1)
+server: job T04-2 accepted
+server: job T04-2 sent to worker 0 (base=0 eff=0 timeout=60 waited=0s)
+server: client connected (connection 1)
+Killed
+u2410154@U2410154:~/T04-jobrunner-rehearsal$ ./server 5000
+server: listening on port 5000
+server: client connected (connection 0)
+server: client connected (connection 0)
+server: job T04-2 sent to worker 0 (base=0 eff=50 timeout=60 waited=152s)
+server: job finished T04-2 DONE 0
+server: client connected (connection 1)
+server: client connected (connection 1)
+server: client connected (connection 1)

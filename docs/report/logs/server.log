@@ -1,0 +1,6 @@
+server: listening on port 23456
+server: connection 0 connected
+server: connection 1 connected
+server: job T04-1 accepted
+server: job T04-1 sent to worker 0 (base=0 eff=0 timeout=60 waited=0s)
+server: connection 1 connected
