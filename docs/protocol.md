@@ -1,36 +1,26 @@
-# Протокол
+# T04 Wire Protocol
 
-## Командная строка
+Every control message is one UTF-8 line terminated by `\n`. Because TCP is a byte stream, both sides read in a loop until `\n` (or for exact byte lengths on binary payloads).
 
-Параметры ниже относятся к будущей реализации по Details 1 §5.2–5.3. В выводе идентификаторы начинаются с `T04-`.
+## Client to Server (One Request per TCP Connection)
 
-```text
-./server <port>
-./worker <server-host> <server-port> [K]
-./client <server-host> <server-port> <verb> …
-```
+| Verb | Wire Request | Server Reply | Client Behavior & Exit Code |
+| :--- | :--- | :--- | :--- |
+| `submit` | `SUBMIT <timeout> <priority> <command>\n` | `<id>\n` (written after `jobs.log` `fsync`) | Prints `<id>` to `stdout`, exits `0` |
+| `status` | `STATUS <id>\n` | `<id> <STATE> [detail]\n` | Prints line to `stdout`, exits `0` |
+| `cancel` | `CANCEL <id>\n` | `<id> CANCELLED\n` or `<id> ALREADY FINISHED\n` | Prints line to `stdout`; exits `0` if cancelled, `1` if already finished |
+| `fetch` | `FETCH <id>\n` | `OK <bytes>\n` + `<bytes>` raw bytes, or `NOT FINISHED\n` | On `OK`: writes exact `<bytes>` to `stdout`, exits `0`. On `NOT FINISHED`: prints `<id> NOT FINISHED` to `stderr`, exits `1` |
+| *(any)* | *(unknown `<id>`)* | `<id> UNKNOWN\n` | Prints `<id> UNKNOWN` to `stdout`, exits `2` |
+| *(any)* | *(connection refused/error)* | *(none)* | Prints `client: cannot connect to <host>:<port>` to `stderr`, exits `3` |
 
-При старте сервер печатает `server: listening on port <port>`, worker — `worker: connected to <host>:<port>, K=<K>`. Значение `K` по умолчанию равно 1. При ошибке соединения клиент пишет в stderr `client: cannot connect to <host>:<port>` и выходит с кодом 3.
+## Worker to Server (Persistent TCP Connection)
 
-| Команда клиента | Вывод | Код выхода |
-| --- | --- | --- |
-| `submit "<command>" <timeout> [priority]` | Только ID задания в stdout, например `T04-1`. | 0 |
-| `status <id>` | Одна строка с ID и состоянием. | 0 |
-| `cancel <id>` | `<id> CANCELLED` либо `<id> ALREADY FINISHED` в stdout. | 0 или 1 соответственно |
-| `fetch <id>` | Вывод задания в stdout побайтово. Для незавершённого задания stdout пуст, в stderr выводится `<id> NOT FINISHED`. | 0 или 1 соответственно |
-| Любая команда с неизвестным ID | `<id> UNKNOWN` в stdout. | 2 |
+| Direction | Message | Meaning |
+| :--- | :--- | :--- |
+| Worker -> Server | `WORKER <K>\n` | Handshake on connect; `K` is max concurrent jobs (default `1`) |
+| Server -> Worker | `ASSIGN <id> <timeout> <command>\n` | Start job `<id>` with `<timeout>` seconds |
+| Server -> Worker | `KILL <id>\n` | Kill process group of running job `<id>` (on `cancel`) |
+| Worker -> Server | `REPORT <id> <bytes> <state>\n` + `<bytes>` | Report output byte count `<bytes>` and final status (`DONE <code>`, `KILLED TIMEOUT`, `KILLED SIGNAL <n>`, `CANCELLED`), followed immediately by `<bytes>` of captured `stdout`+`stderr` |
 
-Строки состояния после ID: `QUEUED`, `RUNNING`, `DONE <exit-code>`, `KILLED TIMEOUT`, `KILLED SIGNAL <signal>`, `CANCELLED`.
-
-## TCP между программами
-
-Клиент и worker подключаются к серверу. Обычные сообщения завершаются LF. Получатель собирает сообщение из потока и учитывает, что TCP может разделить одну строку или объединить несколько. Для передачи вывода задания нужен отдельный способ указать границы, в том числе при отсутствии завершающего LF.
-
-| Направление | Содержание |
-| --- | --- |
-| Клиент → сервер | Команда и её аргументы. |
-| Сервер → клиент | ID, состояние, ответ об отмене, вывод задания или ошибка. |
-| Worker → сервер | Регистрация с `K`, затем отчёты с ID, результатом и длиной вывода. |
-| Сервер → worker | Задание с ID, командой и таймаутом либо отмена по ID. |
-
-Laziza готовит отдельное изменение с именами сообщений, кодированием полей, ошибками и способом передачи вывода для `fetch`. Перед реализацией участники утверждают эти детали в PR.
+## How `fetch` Framing Works
+Job output can span multiple lines or omit a trailing newline. Instead of scanning for `\n`, the server sends `OK <bytes>\n` first and then streams the exact file byte count (`jobs_fetch()`). The client reads the byte count from the header and calls `read()` in a loop until all `<bytes>` arrive.

@@ -1,0 +1,85 @@
+Microsoft Windows [Version 10.0.22631.2428]
+(c) Microsoft Corporation. All rights reserved.
+
+C:\Users\tobiuser>wsl
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser$ git clone -b draft-main https://github.com/oiuldash-tobi/T04-jobrunner.git jobrunner-demo
+Cloning into 'jobrunner-demo'...
+remote: Enumerating objects: 251, done.
+remote: Counting objects: 100% (251/251), done.
+remote: Compressing objects: 100% (175/175), done.
+remote: Total 251 (delta 127), reused 175 (delta 70), pack-reused 0 (from 0)
+Receiving objects: 100% (251/251), 100.25 KiB | 579.00 KiB/s, done.
+Resolving deltas: 100% (127/127), done.
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser$ cd jobrunner-demo
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ git rev-parse HEAD
+6715394dd2dc2baf899fd6a844153734e3ac5466
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ make clean
+make
+rm -f server worker client tests/test_scheduler
+gcc  -Wall -Wextra -g -pthread -o server src/server.c src/jobs.c src/scheduler.c -pthread
+gcc  -Wall -Wextra -g -pthread -o worker src/worker.c -pthread
+gcc  -Wall -Wextra -g -pthread -o client src/client.c -pthread
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ ls -l server worker client
+-rwxrwxrwx 1 tobiuser-u2410099 tobiuser-u2410099 28064 Dec 12 17:27 client
+-rwxrwxrwx 1 tobiuser-u2410099 tobiuser-u2410099 82608 Dec 12 17:27 server
+-rwxrwxrwx 1 tobiuser-u2410099 tobiuser-u2410099 46040 Dec 12 17:27 worker
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ hostname -I
+172.26.244.54
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ ./worker 5000
+usage: ./worker <server-host> <server-port> [K]
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ ./worker 5000:5000
+usage: ./worker <server-host> <server-port> [K]
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ timeout 3 bash -c 'echo > /dev/tcp/192.168.16.152/5000'
+echo $?
+124
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ ./worker 192.168.16.152 5000 1
+
+
+
+^C
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ ./worker 192.168.16.152 5000 1
+worker: cannot connect to 192.168.16.152:5000
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ шзсщташп
+шзсщташп: command not found
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ ipconfig
+Command 'ipconfig' not found, did you mean:
+  command 'iconfig' from deb ipmiutil (3.2.1-1build1)
+  command 'ifconfig' from deb net-tools (2.10-2ubuntu1)
+  command 'iprconfig' from deb iprutils (2.4.19-4)
+  command 'hipconfig' from deb hipcc (7.1.1+dfsg-0ubuntu1)
+  command 'hipconfig' from deb hipcc-rocm (7.1.0+dfsg-0ubuntu1)
+Try: sudo apt install <deb name>
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ hostname -i
+127.0.1.1
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ ./worker 192.168.16.152 5000 1
+worker: connected to 192.168.16.152:5000, K=1
+^C
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ ./worker 192.168.16.152 5000 10
+worker: connected to 192.168.16.152:5000, K=10
+
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ echo $?
+1
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ echo $?
+0
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ echo $?
+0
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ echo $?
+0
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ ./worker 192.168.16.152 5000 10
+worker: connected to 192.168.16.152:5000, K=10
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ ./worker 192.168.16.152 5000 10
+^[[A^C
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ ./wotobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$ ./worker 192.168.16.152 5000 10
+
+
+
+^C
+tobiuser-u2410099@DESKTOP-OU5BA2D:/mnt/c/Users/tobiuser/jobrunner-demo$
