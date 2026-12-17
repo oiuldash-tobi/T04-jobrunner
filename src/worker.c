@@ -59,6 +59,14 @@ static void on_term(int signal_number)
     stopping = 1;
 }
 
+static sigset_t original_mask;
+static sigset_t poll_mask;
+
+static void on_child(int signal_number)
+{
+    (void)signal_number;
+}
+
 static int64_t monotonic_ms(void)
 {
     struct timespec now;
@@ -128,6 +136,8 @@ static int register_worker(struct worker *w)
 
 static void exec_command(int read_end, int write_end, const char *command)
 {
+    if (sigprocmask(SIG_SETMASK, &original_mask, NULL) < 0)
+        _exit(126);
     if (setpgid(0, 0) < 0)
         _exit(126);
     close(read_end);
@@ -433,7 +443,12 @@ static int wait_for_io(struct worker *w)
     for (struct job *j = w->jobs; j; j = j->next)
         if (j->pipe_fd >= 0)
             fds[used++] = (struct pollfd){ .fd = j->pipe_fd, .events = POLLIN };
-    int ready = poll(fds, used, TICK_MS);
+    struct timespec timeout = {
+        .tv_sec = TICK_MS / 1000,
+        .tv_nsec = (TICK_MS % 1000) * 1000000L
+    };
+
+    int ready = ppoll(fds, used, &timeout, &poll_mask);
     int events = fds[0].revents;
     free(fds);
     if (ready < 0)
@@ -521,6 +536,7 @@ int main(int argc, char **argv)
         fputs("usage: ./worker <server-host> <server-port> [K]\n", stderr);
         return EXIT_FAILURE;
     }
+
     struct sigaction action = { .sa_handler = on_term };
     sigemptyset(&action.sa_mask);
     if (sigaction(SIGTERM, &action, NULL) < 0 ||
@@ -528,6 +544,25 @@ int main(int argc, char **argv)
         perror("worker: initialization");
         return EXIT_FAILURE;
     }
+    struct sigaction child_action = {
+        .sa_handler = on_child,
+        .sa_flags = SA_NOCLDSTOP
+    };
+
+    sigemptyset(&child_action.sa_mask);
+
+    sigset_t blocked;
+    sigemptyset(&blocked);
+    sigaddset(&blocked, SIGCHLD);
+
+    if (sigaction(SIGCHLD, &child_action, NULL) < 0 ||
+        sigprocmask(SIG_BLOCK, &blocked, &original_mask) < 0) {
+        perror("worker: SIGCHLD initialization");
+        return EXIT_FAILURE;
+    }
+
+    poll_mask = original_mask;
+    sigdelset(&poll_mask, SIGCHLD);
     w.socket = connect_server(argv[1], argv[2]);
     if (w.socket < 0 || register_worker(&w) < 0) {
         fprintf(stderr, "worker: cannot connect to %s:%s\n", argv[1], argv[2]);
